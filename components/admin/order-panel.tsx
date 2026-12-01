@@ -98,6 +98,11 @@ export function OrderPanel({
   const [notesDraft, setNotesDraft] = useState(order?.notes ?? "");
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  // Producto elegido con las flechas en los resultados del buscador (-1: ninguno, se está escribiendo).
+  const [pick, setPick] = useState(-1);
+  // Copia inmediata de "hay un producto elegido": si se escribe rápido, la segunda letra llega
+  // antes de que la pantalla se actualice y tiene que sumarse a la búsqueda nueva, no reemplazarla.
+  const picking = useRef(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -120,6 +125,14 @@ export function OrderPanel({
       return !open;
     });
   }
+
+  useEffect(() => {
+    setPick(-1);
+    picking.current = false;
+  }, [search]);
+  useEffect(() => {
+    picking.current = pick >= 0;
+  }, [pick]);
 
   useEffect(() => {
     setSearch("");
@@ -146,6 +159,43 @@ export function OrderPanel({
   // Los que no tienen stock van al final, así lo que se puede cargar queda arriba.
   const products = [...found].sort((a, b) => Number(!a.inStock) - Number(!b.inStock));
   const itemCount = order.items.reduce((sum, it) => sum + it.qty, 0);
+  // Con las flechas solo se recorren los que se pueden cargar.
+  const choosable = searching ? products.filter((p) => p.inStock) : [];
+  const picked = pick >= 0 ? choosable[pick] : undefined;
+  const qtyInOrder = new Map<string, number>();
+  for (const it of order.items) qtyInOrder.set(it.name, (qtyInOrder.get(it.name) ?? 0) + it.qty);
+
+  // Teclado en el buscador: ↓/↑ eligen un resultado, → le suma una unidad y ← le resta una
+  // (la búsqueda queda abierta), Enter agrega y deja listo para buscar otro, y escribir una
+  // letra con un producto elegido empieza una búsqueda nueva.
+  function onSearchKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      if (!choosable.length) return;
+      e.preventDefault();
+      picking.current = true;
+      setPick((i) => Math.min(choosable.length - 1, i + 1));
+    } else if (e.key === "ArrowUp") {
+      if (pick < 0) return;
+      e.preventDefault();
+      setPick((i) => i - 1);
+    } else if (e.key === "ArrowRight" && picked) {
+      e.preventDefault();
+      onAddProduct(picked.id);
+    } else if (e.key === "ArrowLeft" && picked) {
+      e.preventDefault();
+      const line = order!.items.find((it) => it.name === picked.name);
+      if (line) onChangeQty(line.id, -1);
+    } else if (e.key === "Enter") {
+      const target = picked ?? choosable[0];
+      if (target) addProduct(target.id);
+    } else if (e.key === "Escape") {
+      setSearch("");
+    } else if (picking.current && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      picking.current = false;
+      setSearch(e.key);
+    }
+  }
 
   // Al cargar un producto desde el buscador, el buscador se limpia y queda listo para el siguiente.
   function addProduct(productId: number) {
@@ -198,15 +248,7 @@ export function OrderPanel({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter carga el primer resultado disponible; Escape limpia la búsqueda.
-              if (e.key === "Enter") {
-                const first = products.find((p) => p.inStock);
-                if (searching && first) addProduct(first.id);
-              } else if (e.key === "Escape") {
-                setSearch("");
-              }
-            }}
+            onKeyDown={onSearchKey}
             placeholder="Buscar producto (Enter agrega)"
             aria-label="Buscar producto"
             className="caja-input"
@@ -217,6 +259,18 @@ export function OrderPanel({
             </button>
           )}
         </div>
+
+        {searching && choosable.length > 0 && (
+          <div className="prod-search-hint">
+            {picked ? (
+              <>
+                <b>{picked.name}</b>: → suma · ← resta · Enter agrega y busca otro · escribí para buscar otro
+              </>
+            ) : (
+              <>↓ para elegir con el teclado · Enter agrega el primero</>
+            )}
+          </div>
+        )}
 
         <button type="button" className="catalog-toggle" onClick={toggleCatalog} aria-expanded={catalogOpen}>
           <span>{catalogOpen ? "Ocultar carta por categorías" : "Ver carta por categorías"}</span>
@@ -245,18 +299,24 @@ export function OrderPanel({
                 No hay productos que coincidan con &ldquo;{search.trim()}&rdquo;.
               </div>
             )}
-            {products.map((product) => (
-              <button
-                key={product.id}
-                type="button"
-                className={`product-btn ${product.inStock ? "" : "sin-stock"}`}
-                disabled={!product.inStock}
-                onClick={() => addProduct(product.id)}
-              >
-                <div className="p-name">{product.name}</div>
-                <div className="p-price">{product.inStock ? money(product.price) : "Sin stock"}</div>
-              </button>
-            ))}
+            {products.map((product) => {
+              const inOrder = qtyInOrder.get(product.name) ?? 0;
+              const isPicked = picked?.id === product.id;
+              return (
+                <button
+                  key={product.id}
+                  ref={isPicked ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
+                  type="button"
+                  className={`product-btn ${product.inStock ? "" : "sin-stock"} ${isPicked ? "picked" : ""}`}
+                  disabled={!product.inStock}
+                  onClick={() => addProduct(product.id)}
+                >
+                  {inOrder > 0 && <span className="p-in-order">×{inOrder}</span>}
+                  <div className="p-name">{product.name}</div>
+                  <div className="p-price">{product.inStock ? money(product.price) : "Sin stock"}</div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
