@@ -343,6 +343,23 @@ export function AdminApp() {
     if (qtyPending.current > 0) return;
     if (state) applyState(state);
     else reloadState();
+    if (state) flushTmpDeltas(orderId, state);
+  }
+
+  // "−" tocado sobre una línea recién agregada (todavía sin confirmar): se muestra al instante y
+  // se manda al servidor apenas la línea existe de verdad.
+  const tmpDeltas = useRef(new Map<number, number>());
+  function flushTmpDeltas(orderId: string, state: AdminStateResponse) {
+    if (tmpDeltas.current.size === 0) return;
+    const order = state.openOrders.find((o) => o.id === orderId);
+    const catalogItems = Object.values(state.catalog).flat();
+    const pending = Array.from(tmpDeltas.current.entries());
+    tmpDeltas.current.clear();
+    for (const [productId, delta] of pending) {
+      const name = catalogItems.find((p) => p.id === productId)?.name;
+      const line = order?.items.find((it) => it.name === name);
+      if (line && delta !== 0) void changeQty(line.id, delta);
+    }
   }
 
   // Cambia el pedido en pantalla al instante (sin esperar al servidor, que con la base en
@@ -372,9 +389,24 @@ export function AdminApp() {
   const qtyPending = useRef(0);
   async function changeQty(itemId: string, delta: number) {
     if (!selectedOrderId || delta === 0) return;
-    // Línea recién agregada que el servidor todavía no confirmó: se espera un instante.
-    if (itemId.startsWith("tmp-")) return;
     const orderId = selectedOrderId;
+    // Línea recién agregada que el servidor todavía no confirmó: "+" se carga igual (sumar una
+    // unidad es volver a agregar el producto) y "−" se aplica en cuanto el servidor la confirma.
+    if (itemId.startsWith("tmp-")) {
+      const productId = Number(itemId.slice(4));
+      if (delta > 0) {
+        for (let i = 0; i < delta; i++) void addProduct(productId);
+        return;
+      }
+      patchOrderLocally(orderId, (o) =>
+        withTotal({
+          ...o,
+          items: o.items.map((it) => (it.id === itemId ? { ...it, qty: it.qty + delta } : it)).filter((it) => it.qty > 0),
+        })
+      );
+      tmpDeltas.current.set(productId, (tmpDeltas.current.get(productId) ?? 0) + delta);
+      return;
+    }
     patchOrderLocally(orderId, (o) =>
       withTotal({
         ...o,
