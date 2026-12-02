@@ -21,8 +21,10 @@ export function FidelidadView() {
       .catch(() => {});
   }, []);
   return (
-    <div>
-      <div className="mostrador" style={{ paddingBottom: 0 }}>
+    // Columna que ocupa todo el alto: las pestañas quedan fijas arriba y el contenido de cada
+    // pestaña (otro .mostrador) es el que hace scroll.
+    <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <div className="mostrador" style={{ paddingBottom: 0, flex: "none", overflow: "visible" }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" className={`btn ${tab === "sellos" ? "btn-primary" : ""}`} style={{ flex: "none" }} onClick={() => setTab("sellos")}>
             Sellos de clientes

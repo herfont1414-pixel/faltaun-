@@ -1826,3 +1826,9 @@
   font-size: 11.5px;
   color: var(--text-dim);
 }
+
+/* Un .mostrador dentro de una columna (por ejemplo, las pestañas de Fidelidad) tiene que
+   poder achicarse para que su contenido haga scroll en vez de quedar cortado. */
+.mostrador {
+  min-height: 0;
+}
