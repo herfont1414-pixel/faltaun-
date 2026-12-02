@@ -9,8 +9,10 @@ import type { Customer, OrderPayment, PaymentMethod } from "@/lib/admin/types";
 interface PaymentPickerProps {
   total: number;
   onCancel: () => void;
-  onConfirm: (payments: OrderPayment[], customerId: number | null, loyaltyPhone: string | null) => void;
+  onConfirm: (payments: OrderPayment[], customerId: number | null, loyaltyPhone: string | null, printTicket: boolean) => void;
   onPartial: () => void;
+  // Si ya se imprimió la cuenta de este pedido (y no cambió), al cobrar no se imprime de nuevo.
+  alreadyPrinted?: boolean;
   // Lo que el cliente dijo al pedir por la web: precarga el medio y, en efectivo, con cuánto paga.
   hint?: { method: "efectivo" | "transferencia"; cashGiven: number | null } | null;
 }
@@ -41,7 +43,8 @@ function amountToString(cents: number) {
   return cents > 0 ? String(fromCents(cents)) : "";
 }
 
-export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint }: PaymentPickerProps) {
+export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alreadyPrinted = false }: PaymentPickerProps) {
+  const [printTicket, setPrintTicket] = useState(!alreadyPrinted);
   const [lines, setLines] = useState<Line[]>([
     {
       key: "0",
@@ -128,7 +131,7 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint }: P
       amount: fromCents(lineInfo[i].amountCents),
       ...(lineInfo[i].receivedFilled ? { received: Number(l.received) } : {}),
     }));
-    onConfirm(payments, selected?.id ?? null, loyaltyPhone.trim() || null);
+    onConfirm(payments, selected?.id ?? null, loyaltyPhone.trim() || null, printTicket);
   }
 
   const summaryColor = covered ? "var(--green-dark)" : "var(--red)";
@@ -348,6 +351,18 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint }: P
             />
           </div>
         </>
+      )}
+
+      {!partial && (
+        <label
+          style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, marginBottom: 6, cursor: "pointer" }}
+        >
+          <input type="checkbox" checked={printTicket} onChange={(e) => setPrintTicket(e.target.checked)} />
+          🖨️ Imprimir ticket al cobrar
+          {alreadyPrinted && (
+            <span style={{ fontWeight: 400, fontSize: 12, color: "var(--text-dim)" }}>(la cuenta ya se imprimió)</span>
+          )}
+        </label>
       )}
 
       <label

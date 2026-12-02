@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isDbConfigured } from "@/lib/admin/db";
 import { requireUser } from "@/lib/admin/auth";
-import { getPrintableOrder, getPrintableTicket, markComandaPrinted } from "@/lib/admin/print";
+import { getPrintableOrder, getPrintableTicket, markComandaPrinted, markTicketPrinted } from "@/lib/admin/print";
 import { getPrintConfig } from "@/lib/admin/print-config";
 import { getBusinessConfig } from "@/lib/admin/business-config";
 import { toComandaPrintData } from "@/lib/admin/print-templates";
@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
 
   let buffer: Buffer;
   let printedItems: { id: string; qty: number }[] = [];
+  let ticketTotal: number | null = null;
   try {
     if (type === "comanda") {
       const all = body?.all === true;
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
     } else {
       const [ticket, business] = await Promise.all([getPrintableTicket(orderId), getBusinessConfig()]);
       const data: TicketPrintData = { ...ticket, logoUrl: business.logoUrl || null };
+      ticketTotal = ticket.total;
       buffer = renderTicketEscPos(data, config);
     }
   } catch (error) {
@@ -51,5 +53,6 @@ export async function POST(request: NextRequest) {
   const result = await sendRawToPrinter(buffer);
   // Solo si salió por la impresora: si no está disponible, el navegador lo imprime y lo marca él.
   if (result.ok && printedItems.length > 0) await markComandaPrinted(orderId, printedItems);
+  if (result.ok && ticketTotal !== null) await markTicketPrinted(orderId, ticketTotal);
   return NextResponse.json(result);
 }

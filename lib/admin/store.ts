@@ -144,6 +144,8 @@ async function attachItems(orderRows: any[]): Promise<Order[]> {
               cashGiven: o.cash_given === null || o.cash_given === undefined ? null : money(o.cash_given),
             }
           : null,
+      ticketPrintedTotal:
+        o.ticket_printed_total === null || o.ticket_printed_total === undefined ? null : money(o.ticket_printed_total),
     };
   });
 }

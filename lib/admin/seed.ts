@@ -321,6 +321,7 @@ export async function ensureSeeded() {
         await ensureSqliteColumn(client, "gestion_products", "print_area_id", "int");
         await ensureSqliteColumn(client, "gestion_print_areas", "en_comanda", "boolean not null default 1");
         await ensureSqliteColumn(client, "gestion_orders", "notes", "text");
+        await ensureSqliteColumn(client, "gestion_orders", "ticket_printed_total", "numeric(12, 2)");
         await ensureSqliteColumn(client, "gestion_order_items", "note", "text");
         await ensureSqliteColumn(client, "gestion_order_items", "comanda_printed_qty", "int not null default 0");
         await ensureSqliteColumn(client, "gestion_web_orders", "pos_order_status", "text");
