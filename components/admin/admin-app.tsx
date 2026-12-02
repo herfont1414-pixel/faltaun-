@@ -515,6 +515,8 @@ export function AdminApp() {
   async function printTicket(orderId: string) {
     try {
       await printOrderDocument("ticket", orderId);
+      // Que la pantalla sepa enseguida que la cuenta ya salió (al cobrar no se vuelve a imprimir).
+      void reloadState();
     } catch {
       showToast("No se pudo imprimir el ticket");
     }
@@ -544,7 +546,7 @@ export function AdminApp() {
     showToast(`Mesa ${selectedTableNumber} pidió la cuenta`);
   }
 
-  async function finalizeOrder(payments: OrderPayment[], customerId: number | null, loyaltyPhone: string | null) {
+  async function finalizeOrder(payments: OrderPayment[], customerId: number | null, loyaltyPhone: string | null, print = true) {
     if (!selectedOrderId) return;
     const orderId = selectedOrderId;
     const order = data?.openOrders.find((o) => o.id === orderId);
@@ -562,7 +564,7 @@ export function AdminApp() {
     );
     if (!state) return;
     applyState(state);
-    printTicket(orderId);
+    if (print) printTicket(orderId);
     const changeToGive = payments.reduce(
       (sum, p) => sum + (p.received != null ? changeCents(toCents(p.amount), toCents(p.received)) : 0),
       0

@@ -130,6 +130,12 @@ function toNumber(value: string | number) {
   return typeof value === "string" ? parseFloat(value) : value;
 }
 
+// Anota que salió el ticket (o la cuenta) de un pedido abierto, con el total de ese momento:
+// al cobrar, si el total sigue igual, no se vuelve a imprimir (se ahorra papel).
+export async function markTicketPrinted(orderId: string, total: number) {
+  await getPool().query("update gestion_orders set ticket_printed_total = $2 where id = $1 and status = 'abierta'", [orderId, total]);
+}
+
 export async function getPrintableTicket(orderId: string): Promise<PrintableTicket> {
   const pool = getPool();
   const { rows: orderRows } = await pool.query(

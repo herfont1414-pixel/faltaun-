@@ -47,6 +47,8 @@ export interface Order {
   channel: OrderChannel | null;
   // Lo que el cliente dijo al pedir por la web (para precargar el cobro).
   paymentHint: { method: "efectivo" | "transferencia"; cashGiven: number | null } | null;
+  // Total del pedido cuando se imprimió su ticket/cuenta (null: no se imprimió).
+  ticketPrintedTotal: number | null;
 }
 
 export interface OrderPayment {

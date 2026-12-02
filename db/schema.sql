@@ -181,6 +181,8 @@ alter table gestion_orders add column if not exists cash_given numeric(12, 2);
 alter table gestion_web_orders add column if not exists cash_given numeric(12, 2);
 alter table gestion_orders add column if not exists delivery_lat double precision;
 alter table gestion_orders add column if not exists delivery_lng double precision;
+-- Total del pedido cuando se imprimió el ticket/cuenta: si al cobrar sigue igual, no hace falta imprimirlo otra vez.
+alter table gestion_orders add column if not exists ticket_printed_total numeric(12, 2);
 create index if not exists gestion_web_orders_order_id_idx on gestion_web_orders(order_id);
 
 create index if not exists gestion_web_orders_status_idx on gestion_web_orders(status);
