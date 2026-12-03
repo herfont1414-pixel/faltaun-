@@ -166,7 +166,18 @@ export function FidelidadRankingView({ onOpenCustomer }: { onOpenCustomer: (phon
                   <td><Progress row={r} /></td>
                   <td style={{ textAlign: "right" }}>
                     {r.pendingRewards > 0 ? (
-                      <span style={{ background: "#fff3e0", color: "#b45309", borderRadius: 999, padding: "2px 9px", fontWeight: 700 }}>{r.pendingRewards}</span>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        style={{ flex: "none", padding: "4px 10px", fontSize: 12.5 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenCustomer(r.phone);
+                        }}
+                        title="Abrir la ficha para canjear el premio"
+                      >
+                        🎁 Canjear{r.pendingRewards > 1 ? ` (${r.pendingRewards})` : ""}
+                      </button>
                     ) : (
                       0
                     )}

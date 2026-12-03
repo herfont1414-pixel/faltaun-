@@ -2,7 +2,7 @@ import { money } from "@/lib/admin/format";
 import type { PrintConfig } from "@/lib/admin/types";
 import type { PrintableOrder } from "@/lib/admin/print";
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -87,7 +87,7 @@ export function kitchenNotes(notes: string | null | undefined): string | null {
   return kept.length ? kept.join(" · ") : null;
 }
 
-function wrap(config: PrintConfig, body: string) {
+export function wrap(config: PrintConfig, body: string) {
   return `<!doctype html>
 <html lang="es">
 <head>

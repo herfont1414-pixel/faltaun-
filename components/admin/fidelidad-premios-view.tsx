@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { LoyaltyAccount, LoyaltyGrant, LoyaltyReward, LoyaltySearchRow } from "@/lib/admin/loyalty";
+import { printRewardDocument } from "@/lib/print-client";
 
 type PendingGrant = LoyaltyGrant & { customerName: string | null };
 interface BurgerChoice {
@@ -40,9 +41,12 @@ function RedeemModal({
   customer: string;
   burgerChoices: BurgerChoice[];
   onClose: () => void;
-  onDone: () => void;
+  onDone: (printed: string) => void;
 }) {
   const isBurger = grant.rewardCode === "burger";
+  // Al canjear: comanda para la cocina (sin cargo) y ticket de premio para el cliente.
+  const [printComanda, setPrintComanda] = useState(true);
+  const [printTicket, setPrintTicket] = useState(true);
   const [productId, setProductId] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,7 +62,16 @@ function RedeemModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ grantId: grant.id, productId: productId ? Number(productId) : null, note: note.trim() || null }),
       });
-      onDone();
+      const printed: string[] = [];
+      if (printComanda) {
+        await printRewardDocument("comanda", grant.id).catch(() => {});
+        printed.push("comanda");
+      }
+      if (printTicket) {
+        await printRewardDocument("ticket", grant.id).catch(() => {});
+        printed.push("ticket de premio");
+      }
+      onDone(printed.join(" y "));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -71,7 +84,7 @@ function RedeemModal({
       onClick={busy ? undefined : onClose}
     >
       <div style={{ background: "#fff", borderRadius: 16, padding: 22, width: 440, maxWidth: "92vw", maxHeight: "88vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 4 }}>Registrar entrega del premio</div>
+        <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 4 }}>🎁 Canjear premio</div>
         <div style={{ fontSize: 13.5, marginBottom: 12 }}>
           <strong>{grant.rewardName}</strong> · hito de {grant.milestone} sellos · {customer}
         </div>
@@ -111,8 +124,18 @@ function RedeemModal({
           placeholder="Ej.: detalle de la entrega"
           style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border)", margin: "4px 0 12px" }}
         />
+        <div style={{ display: "grid", gap: 6, marginBottom: 12, background: "#f6f4ef", borderRadius: 10, padding: "9px 12px" }}>
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>
+            <input type="checkbox" checked={printComanda} onChange={(e) => setPrintComanda(e.target.checked)} disabled={busy} />
+            🧾 Imprimir comanda para la cocina (sin cargo)
+          </label>
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>
+            <input type="checkbox" checked={printTicket} onChange={(e) => setPrintTicket(e.target.checked)} disabled={busy} />
+            🎁 Imprimir ticket «¡Ganaste tu premio!» para pegar en el pedido
+          </label>
+        </div>
         <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
-          ¿Ya entregaste el premio al cliente? Confirmar lo marca como canjeado y no se puede deshacer. Los sellos no cambian.
+          Canjear lo marca como entregado y no se puede deshacer. Los sellos no cambian.
         </div>
         {error && <div style={{ color: "#b3261e", fontSize: 13, marginBottom: 10 }}>{error}</div>}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
@@ -120,7 +143,7 @@ function RedeemModal({
             Cancelar
           </button>
           <button type="button" className="btn btn-primary" style={{ flex: "none" }} onClick={confirm} disabled={busy}>
-            {busy ? "Registrando…" : "Sí, ya lo entregué"}
+            {busy ? "Canjeando…" : "🎁 Canjear premio"}
           </button>
         </div>
       </div>
@@ -260,9 +283,9 @@ export function FidelidadPremiosView({ initialPhone = null }: { initialPhone?: s
     }
   }
 
-  async function afterRedeem() {
+  async function afterRedeem(printed: string) {
     setRedeeming(null);
-    setDoneMessage("Entrega registrada. El premio quedó marcado como canjeado.");
+    setDoneMessage(`Premio canjeado.${printed ? ` Se imprimió: ${printed}.` : ""}`);
     await Promise.all([loadOverview(), selectedPhone ? loadDetail(selectedPhone) : Promise.resolve()]);
   }
 
@@ -357,7 +380,7 @@ export function FidelidadPremiosView({ initialPhone = null }: { initialPhone?: s
                         </div>
                       </div>
                       <button type="button" className="btn btn-primary" style={{ flex: "none" }} onClick={() => { setDoneMessage(""); setRedeeming({ grant: g, customer: detail.account.name || detail.account.phone }); }}>
-                        Registrar entrega
+                        🎁 Canjear
                       </button>
                     </div>
                   ))}
@@ -369,7 +392,7 @@ export function FidelidadPremiosView({ initialPhone = null }: { initialPhone?: s
               ) : (
                 <table className="m-table">
                   <thead>
-                    <tr><th>Premio</th><th style={{ textAlign: "right" }}>Hito</th><th>Entregado</th><th>Por</th><th>Detalle</th></tr>
+                    <tr><th>Premio</th><th style={{ textAlign: "right" }}>Hito</th><th>Entregado</th><th>Por</th><th>Detalle</th><th></th></tr>
                   </thead>
                   <tbody>
                     {history.map((g) => (
@@ -379,6 +402,11 @@ export function FidelidadPremiosView({ initialPhone = null }: { initialPhone?: s
                         <td>{fmtDate(g.redeemedAt)}</td>
                         <td>{g.redeemedByName ?? "—"}</td>
                         <td>{[g.deliveredProductName, g.note].filter(Boolean).join(" · ") || "—"}</td>
+                        <td style={{ textAlign: "right" }}>
+                          <button type="button" className="btn" style={{ flex: "none", padding: "4px 9px", fontSize: 12 }} onClick={() => printRewardDocument("ticket", g.id).catch(() => {})} title="Volver a imprimir el ticket del premio">
+                            🎁 Reimprimir ticket
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -408,7 +436,7 @@ export function FidelidadPremiosView({ initialPhone = null }: { initialPhone?: s
                   <td>{fmtDate(g.createdAt)}</td>
                   <td style={{ textAlign: "right" }}>
                     <button type="button" className="btn" style={{ flex: "none", padding: "5px 10px" }} onClick={() => { setDoneMessage(""); setSelectedPhone(g.phone); }}>
-                      Ver cliente
+                      🎁 Canjear
                     </button>
                   </td>
                 </tr>

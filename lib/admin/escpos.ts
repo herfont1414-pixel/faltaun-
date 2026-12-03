@@ -26,7 +26,7 @@ function stripAccents(text: string): string {
     .replace(/[^\x00-\x7e\n]/g, "?");
 }
 
-function charsFor(widthMm: PrintConfig["paperWidthMm"]) {
+export function charsFor(widthMm: PrintConfig["paperWidthMm"]) {
   return widthMm === 58 ? 32 : 48;
 }
 
@@ -40,7 +40,7 @@ function row(left: string, right: string, width: number) {
   return l + " ".repeat(width - l.length - r.length) + r;
 }
 
-class EscPosBuilder {
+export class EscPosBuilder {
   private chunks: Buffer[] = [];
 
   private raw(bytes: number[]) {
@@ -93,7 +93,7 @@ class EscPosBuilder {
 
 // Corta un texto en líneas de hasta "width" caracteres, por palabras (una palabra más
 // larga que la línea se parte). "indent" se agrega a las líneas que siguen a la primera.
-function wrapWords(text: string, width: number, indent = ""): string[] {
+export function wrapWords(text: string, width: number, indent = ""): string[] {
   const out: string[] = [];
   let line = "";
   for (let word of stripAccents(text).split(/\s+/).filter(Boolean)) {
