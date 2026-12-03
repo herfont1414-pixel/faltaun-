@@ -426,9 +426,32 @@ export interface RedeemInput {
   // producto vinculado al premio si no se indica otro.
   productId?: number | null;
   note?: string | null;
+  /** Solo el administrador: canjear aunque el cliente no tenga compra de hoy (queda en Auditoría). */
+  override?: boolean;
   /** Momento del canje; solo lo cambian los tests. */
   now?: Date;
 }
+
+// ¿El cliente tiene HOY un pedido en curso con ese teléfono (todavía sin cobrar)? Por ejemplo,
+// un pedido web o de mostrador que retira más tarde: alcanza como compra del día para canjear.
+async function hasOrderInProgress(client: DbClient, phone: string, now: Date): Promise<boolean> {
+  const target = whatsappDigits(phone);
+  if (target.replace(/\D/g, "").length < 8) return false;
+  const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
+  const { rows: open } = await client.query<{ customer_phone: string | null }>(
+    "select customer_phone from gestion_orders where status = 'abierta' and customer_phone is not null and opened_at >= $1",
+    [since]
+  );
+  if (open.some((o) => whatsappDigits(o.customer_phone) === target)) return true;
+  const { rows: web } = await client.query<{ customer_phone: string | null }>(
+    "select customer_phone from gestion_web_orders where status in ('pendiente', 'confirmado') and created_at >= $1",
+    [since]
+  );
+  return web.some((o) => whatsappDigits(o.customer_phone) === target);
+}
+
+export const NEEDS_PURCHASE_TODAY =
+  "Para canjear el premio, el cliente tiene que comprar hoy con este mismo teléfono: cobrá primero su pedido cargando su número de fidelidad, o cargá su teléfono en el pedido de hoy.";
 
 // Registra la entrega física de un premio. Todo en una transacción:
 //  1) "reclama" el premio con un UPDATE ... WHERE status = 'disponible' (atómico: si dos
@@ -460,11 +483,11 @@ export async function redeemGrant(input: RedeemInput): Promise<LoyaltyGrant> {
        where phone = $1 and type = 'stamp' and stamp_day = $2 limit 1`,
       [grant.phone, businessDayKey(input.now)]
     );
-    if (!boughtToday[0]) {
-      throw new Error(
-        "Para canjear el premio, el cliente tiene que comprar hoy con este mismo teléfono: cobrá primero su pedido cargando su número de fidelidad."
-      );
-    }
+    // También vale un pedido de hoy todavía sin cobrar con su teléfono (lo retira más tarde) o
+    // que el administrador lo autorice a mano (queda registrado en la Auditoría).
+    const inProgress = !boughtToday[0] && (await hasOrderInProgress(client, grant.phone, input.now ?? new Date()));
+    const authorized = !boughtToday[0] && !inProgress && input.override === true;
+    if (!boughtToday[0] && !inProgress && !authorized) throw new Error(NEEDS_PURCHASE_TODAY);
 
     // Producto entregado: el indicado, o el vinculado al premio (papas).
     let productId: number | null = input.productId ?? null;
@@ -535,6 +558,8 @@ export async function redeemGrant(input: RedeemInput): Promise<LoyaltyGrant> {
         product: product?.name ?? null,
         stockDiscounted,
         note,
+        ...(inProgress ? { compraDeHoy: "pedido en curso, sin cobrar" } : {}),
+        ...(authorized ? { autorizadoSinCompraDeHoy: true } : {}),
       },
       client,
     });

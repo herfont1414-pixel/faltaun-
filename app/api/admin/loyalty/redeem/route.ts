@@ -25,12 +25,17 @@ export async function POST(request: NextRequest) {
   if (productId !== null && (!Number.isInteger(productId) || productId <= 0)) {
     return NextResponse.json({ error: "Producto inválido" }, { status: 400 });
   }
+  if (body.override === true && user.role !== "admin") {
+    return NextResponse.json({ error: "Solo el administrador puede autorizar un canje sin compra de hoy." }, { status: 403 });
+  }
   try {
     const grant = await redeemGrant({
       grantId: body.grantId,
       userId: user.id,
       productId,
       note: typeof body.note === "string" ? body.note : null,
+      // Canjear sin compra de hoy: solo el administrador (el encargado no).
+      override: body.override === true && user.role === "admin",
     });
     return NextResponse.json({ ok: true, grant });
   } catch (error) {
