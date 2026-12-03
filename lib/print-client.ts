@@ -60,6 +60,29 @@ export async function printOrderDocument(
   return printed ? "printed" : "nothing_new";
 }
 
+// Comanda o ticket de un premio de fidelidad canjeado: mismo criterio que printOrderDocument
+// (directo a la térmica; si no está activada, con el navegador).
+export async function printRewardDocument(doc: "comanda" | "ticket", grantId: string): Promise<void> {
+  let direct: DirectPrintResponse = { ok: false, reason: "bad_request" };
+  try {
+    const res = await fetch("/api/admin/loyalty/print-direct", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ doc, grantId }),
+    });
+    const data = (await res.json().catch(() => null)) as DirectPrintResponse | null;
+    if (data && typeof data.ok === "boolean") direct = data;
+  } catch {
+    // sin conexión: se intenta con el navegador
+  }
+  if (direct.ok) return;
+  if (direct.reason === "print_failed") {
+    const motivo = direct.detail ? `\n\nMotivo: ${direct.detail}` : "";
+    if (!window.confirm(`No se pudo imprimir directo en la impresora.${motivo}\n\n¿Querés imprimir con el navegador?`)) return;
+  }
+  await printUrl(`/api/admin/loyalty/print/${grantId}?doc=${doc}`);
+}
+
 // Imprime una URL (que devuelve HTML listo para imprimir) con window.print()
 // sobre un iframe oculto, sin pestañas ni pop-ups. El HTML se carga con
 // srcdoc y no con document.write: con document.write el navegador dispara
