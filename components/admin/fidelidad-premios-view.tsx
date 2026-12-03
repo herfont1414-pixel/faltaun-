@@ -47,6 +47,9 @@ function RedeemModal({
   // Al canjear: comanda para la cocina (sin cargo) y ticket de premio para el cliente.
   const [printComanda, setPrintComanda] = useState(true);
   const [printTicket, setPrintTicket] = useState(true);
+  // Si el cliente no tiene compra de hoy registrada, el administrador puede autorizarlo igual.
+  const [override, setOverride] = useState(false);
+  const [needsPurchase, setNeedsPurchase] = useState(false);
   const [productId, setProductId] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +63,7 @@ function RedeemModal({
       await api("/api/admin/loyalty/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ grantId: grant.id, productId: productId ? Number(productId) : null, note: note.trim() || null }),
+        body: JSON.stringify({ grantId: grant.id, productId: productId ? Number(productId) : null, note: note.trim() || null, override }),
       });
       const printed: string[] = [];
       if (printComanda) {
@@ -73,7 +76,9 @@ function RedeemModal({
       }
       onDone(printed.join(" y "));
     } catch (e) {
-      setError((e as Error).message);
+      const message = (e as Error).message;
+      if (/tiene que comprar hoy/.test(message)) setNeedsPurchase(true);
+      setError(message);
       setBusy(false);
     }
   }
@@ -138,6 +143,15 @@ function RedeemModal({
           Canjear lo marca como entregado y no se puede deshacer. Los sellos no cambian.
         </div>
         {error && <div style={{ color: "#b3261e", fontSize: 13, marginBottom: 10 }}>{error}</div>}
+        {needsPurchase && (
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13.5, fontWeight: 600, marginBottom: 12, background: "#fff7df", borderRadius: 10, padding: "8px 10px", cursor: "pointer" }}>
+            <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} disabled={busy} style={{ marginTop: 3 }} />
+            <span>
+              Canjear igual: el cliente retira hoy (lo autorizo yo)
+              <span style={{ display: "block", fontWeight: 400, fontSize: 12, color: "var(--text-dim)" }}>Solo el administrador. Queda registrado en Auditoría.</span>
+            </span>
+          </label>
+        )}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn" style={{ flex: "none" }} onClick={onClose} disabled={busy}>
             Cancelar
