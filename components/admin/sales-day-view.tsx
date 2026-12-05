@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { money } from "@/lib/admin/format";
 import type { SaleKind, SaleRow, SalesDay } from "@/lib/admin/sales-day";
+import { printOrderDocument } from "@/lib/print-client";
 
 // Control de ventas por jornada (6:00 a 6:00): qué se vendió, en qué mesa o por
 // mostrador, quién atendió y cobró, cómo se pagó. Se puede elegir cualquier día.
@@ -52,7 +53,9 @@ export function SalesDayView() {
   const [day, setDay] = useState(today);
   const [data, setData] = useState<SalesDay | null | undefined>(undefined);
   const [error, setError] = useState("");
-  const [kind, setKind] = useState<SaleKind | null>(null);
+  // "llevar": todo lo que no es mesa (mostrador, delivery, web, WhatsApp).
+  const [kind, setKind] = useState<SaleKind | "llevar" | null>(null);
+  const [reprinting, setReprinting] = useState<string | null>(null);
   const [table, setTable] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -92,13 +95,17 @@ export function SalesDayView() {
   const sales = useMemo(() => {
     if (!data) return [];
     const q = normalize(query.trim());
+    const qDigits = query.replace(/\D/g, "");
     return data.sales.filter(
       (s) =>
-        (!kind || s.kind === kind) &&
+        (!kind || (kind === "llevar" ? s.kind !== "mesa" : s.kind === kind)) &&
         (table === null || s.tableNumber === table) &&
         (!q ||
           normalize(s.label).includes(q) ||
           normalize(s.waiter ?? "").includes(q) ||
+          normalize(s.customerName ?? "").includes(q) ||
+          normalize(s.customerAddress ?? "").includes(q) ||
+          (qDigits.length >= 3 && (s.customerPhone ?? "").replace(/\D/g, "").includes(qDigits)) ||
           s.items.some((it) => normalize(it.name).includes(q)))
     );
   }, [data, kind, table, query]);
@@ -174,6 +181,9 @@ export function SalesDayView() {
           <div className="prod-tabs" aria-label="Origen">
             <button type="button" className={`prod-tab ${kind === null ? "active" : ""}`} onClick={() => setKind(null)}>
               Todas <span className="prod-tab-count">{data.count}</span>
+            </button>
+            <button type="button" className={`prod-tab ${kind === "llevar" ? "active" : ""}`} onClick={() => setKind(kind === "llevar" ? null : "llevar")}>
+              Para llevar y delivery <span className="prod-tab-count">{data.sales.filter((s) => s.kind !== "mesa").length}</span>
             </button>
             {data.byKind.map((k) => (
               <button
@@ -301,7 +311,7 @@ export function SalesDayView() {
             <input
               type="search"
               className="pv-search"
-              placeholder="Buscar por mesa, cliente, mozo o producto…"
+              placeholder="Buscar por mesa, cliente, teléfono, dirección, mozo o producto…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -383,8 +393,35 @@ export function SalesDayView() {
                                     {PAY_LABEL[p.method] ?? p.method}: {money(p.amount)}
                                   </div>
                                 ))}
-                                {s.customerName && s.kind === "mesa" && <div>Cliente: {s.customerName}</div>}
+                                {s.customerName && <div>Cliente: {s.customerName}</div>}
+                                {s.customerPhone && (
+                                  <div>
+                                    Teléfono: <a href={`tel:${s.customerPhone.replace(/[^\d+]/g, "")}`}>{s.customerPhone}</a>
+                                  </div>
+                                )}
+                                {s.customerAddress && <div>Dirección: {s.customerAddress}</div>}
+                                {s.deliveryZone && (
+                                  <div>
+                                    Zona: {s.deliveryZone}
+                                    {s.shippingCost > 0 ? ` · envío ${money(s.shippingCost)}` : ""}
+                                  </div>
+                                )}
+                                {s.deliveryPerson && <div>Repartidor: {s.deliveryPerson}</div>}
                                 {s.notes && <div>Nota: {s.notes}</div>}
+                                <button
+                                  type="button"
+                                  className="btn"
+                                  style={{ flex: "none", marginTop: 8, padding: "6px 12px" }}
+                                  disabled={reprinting === s.id}
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    setReprinting(s.id);
+                                    await printOrderDocument("ticket", s.id).catch((err: Error) => window.alert(err.message || "No se pudo imprimir"));
+                                    setReprinting(null);
+                                  }}
+                                >
+                                  {reprinting === s.id ? "Imprimiendo…" : "🖨️ Reimprimir ticket"}
+                                </button>
                               </div>
                             </div>
                           </td>

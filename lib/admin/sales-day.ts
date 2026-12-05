@@ -41,6 +41,12 @@ export interface SaleRow {
   closedBy: string | null;
   notes: string | null;
   items: SaleItem[];
+  // Datos del cliente para delivery / pedidos para llevar (sirven ante un reclamo).
+  customerPhone: string | null;
+  customerAddress: string | null;
+  deliveryZone: string | null;
+  shippingCost: number;
+  deliveryPerson: string | null;
 }
 
 export interface SalesDay {
@@ -100,7 +106,8 @@ function labelOf(kind: SaleKind, tableNumber: number | null, customer: string | 
 const ORDER_COLUMNS = `
   o.id, t.number as table_number, z.name as zone, o.origin, o.channel, o.is_delivery,
   coalesce(o.customer_name, c.name) as customer_name, o.waiter, o.party_size,
-  o.opened_at, o.closed_at, o.total, o.notes`;
+  o.opened_at, o.closed_at, o.total, o.notes,
+  coalesce(o.customer_phone, c.phone) as customer_phone, o.customer_address, o.delivery_zone, o.shipping_cost, o.delivery_person`;
 const ORDER_JOINS = `
   from gestion_orders o
   left join gestion_tables t on t.id = o.table_id
@@ -172,6 +179,11 @@ export async function getSalesDay(day: string, now: Date = new Date()): Promise<
       closedBy: closerBy.get(String(r.id)) ?? null,
       notes: r.notes ?? null,
       items,
+      customerPhone: r.customer_phone ?? null,
+      customerAddress: r.customer_address ?? null,
+      deliveryZone: r.delivery_zone ?? null,
+      shippingCost: num(r.shipping_cost),
+      deliveryPerson: r.delivery_person ?? null,
     };
   };
   const sales = orderRows.map((r) => toSale(r, itemsBy.get(String(r.id)) ?? [], num(r.total)));

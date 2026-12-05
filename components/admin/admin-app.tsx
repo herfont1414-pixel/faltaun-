@@ -153,7 +153,8 @@ export function AdminApp() {
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 2200);
+    // Los avisos largos (por ejemplo, por qué no imprimió) quedan más tiempo para poder leerlos.
+    setTimeout(() => setToastMsg((cur) => (cur === msg ? null : cur)), Math.max(2200, msg.length * 60));
   }, []);
 
   // Pedidos que siguen abiertos desde antes de la jornada actual (que arranca a las 6:00).
@@ -490,8 +491,8 @@ export function AdminApp() {
     try {
       const result = await printOrderDocument("comanda", orderId);
       showToast(result === "printed" ? "Comanda enviada a cocina (solo lo nuevo)" : "No hay productos nuevos para imprimir");
-    } catch {
-      showToast("No se pudo imprimir la comanda");
+    } catch (error) {
+      showToast(error instanceof Error && error.message ? error.message : "No se pudo imprimir la comanda");
     }
     reloadState(); // trae la marca de "ya impreso" de cada producto
   }
@@ -507,18 +508,20 @@ export function AdminApp() {
     try {
       await printOrderDocument("comanda", selectedOrderId, { all: true });
       showToast("Comanda completa reimpresa");
-    } catch {
-      showToast("No se pudo imprimir la comanda");
+    } catch (error) {
+      showToast(error instanceof Error && error.message ? error.message : "No se pudo imprimir la comanda");
     }
   }
 
-  async function printTicket(orderId: string) {
+  async function printTicket(orderId: string): Promise<boolean> {
     try {
       await printOrderDocument("ticket", orderId);
       // Que la pantalla sepa enseguida que la cuenta ya salió (al cobrar no se vuelve a imprimir).
       void reloadState();
-    } catch {
-      showToast("No se pudo imprimir el ticket");
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error && error.message ? error.message : "No se pudo imprimir el ticket");
+      return false;
     }
   }
 
@@ -832,7 +835,9 @@ export function AdminApp() {
             onChangeDeliveryStatus={currentOrder?.isDelivery ? changeDeliveryStatus : undefined}
             onChangeNotes={changeNotes}
             onChangeItemNote={changeItemNote}
-            onPrintTicket={() => currentOrder && printTicket(currentOrder.id)}
+            onPrintTicket={() =>
+              currentOrder && void printTicket(currentOrder.id).then((ok) => ok && showToast("🖨️ Ticket enviado a la impresora"))
+            }
             onEditTable={() => setEditingTable(true)}
             onCancelOrder={canCancel ? cancelOrder : undefined}
             onReprintComanda={reprintComanda}
