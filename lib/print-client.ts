@@ -38,6 +38,23 @@ async function printDirect(type: "comanda" | "ticket", orderId: string, all: boo
 // La comanda imprime solo lo que todavía no salió ("Enviar a cocina" de nuevo no repite lo
 // anterior); con { all: true } se reimprime completa. Devuelve "nothing_new" si no había
 // productos nuevos (no se imprimió nada).
+// ¿La página está abierta en la PC de la caja (la que tiene la impresora)? Desde un celular o
+// desde otra PC, imprimir "con el navegador" abriría el diálogo de impresión de ESE equipo, que
+// no tiene la térmica: ahí no sirve, así que se avisa qué pasó.
+function onCajaPc() {
+  return typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+}
+
+function remoteFailure(direct: DirectPrintResponse): Error {
+  if (direct.reason === "print_failed") {
+    return new Error(`La impresora de la caja no respondió${direct.detail ? `: ${direct.detail}` : ""}. Fijate que esté prendida y con papel.`);
+  }
+  if (direct.reason === "not_configured") {
+    return new Error("Para imprimir desde el celular, activá la «Impresión directa» en Impresión (en la PC de la caja).");
+  }
+  return new Error("No se pudo imprimir en la impresora de la caja.");
+}
+
 export async function printOrderDocument(
   type: "comanda" | "ticket",
   orderId: string,
@@ -47,6 +64,7 @@ export async function printOrderDocument(
   const direct = await printDirect(type, orderId, all);
   if (direct.ok) return "printed";
   if (direct.reason === "nothing_new") return "nothing_new";
+  if (!onCajaPc()) throw remoteFailure(direct);
 
   if (direct.reason === "print_failed") {
     const motivo = direct.detail ? `\n\nMotivo: ${direct.detail}` : "";
@@ -76,6 +94,7 @@ export async function printRewardDocument(doc: "comanda" | "ticket", grantId: st
     // sin conexión: se intenta con el navegador
   }
   if (direct.ok) return;
+  if (!onCajaPc()) throw remoteFailure(direct);
   if (direct.reason === "print_failed") {
     const motivo = direct.detail ? `\n\nMotivo: ${direct.detail}` : "";
     if (!window.confirm(`No se pudo imprimir directo en la impresora.${motivo}\n\n¿Querés imprimir con el navegador?`)) return;

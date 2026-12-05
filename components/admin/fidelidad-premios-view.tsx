@@ -66,14 +66,20 @@ function RedeemModal({
         body: JSON.stringify({ grantId: grant.id, productId: productId ? Number(productId) : null, note: note.trim() || null, override }),
       });
       const printed: string[] = [];
-      if (printComanda) {
-        await printRewardDocument("comanda", grant.id).catch(() => {});
-        printed.push("comanda");
+      const failed: string[] = [];
+      for (const [wanted, doc, label] of [
+        [printComanda, "comanda", "comanda"],
+        [printTicket, "ticket", "ticket de premio"],
+      ] as const) {
+        if (!wanted) continue;
+        try {
+          await printRewardDocument(doc, grant.id);
+          printed.push(label);
+        } catch (err) {
+          failed.push((err as Error).message || `No se pudo imprimir: ${label}`);
+        }
       }
-      if (printTicket) {
-        await printRewardDocument("ticket", grant.id).catch(() => {});
-        printed.push("ticket de premio");
-      }
+      if (failed.length) window.alert(`El premio quedó canjeado, pero: ${failed[0]}\n\nPodés reimprimir el ticket desde el historial de canjes.`);
       onDone(printed.join(" y "));
     } catch (e) {
       const message = (e as Error).message;
@@ -417,7 +423,7 @@ export function FidelidadPremiosView({ initialPhone = null }: { initialPhone?: s
                         <td>{g.redeemedByName ?? "—"}</td>
                         <td>{[g.deliveredProductName, g.note].filter(Boolean).join(" · ") || "—"}</td>
                         <td style={{ textAlign: "right" }}>
-                          <button type="button" className="btn" style={{ flex: "none", padding: "4px 9px", fontSize: 12 }} onClick={() => printRewardDocument("ticket", g.id).catch(() => {})} title="Volver a imprimir el ticket del premio">
+                          <button type="button" className="btn" style={{ flex: "none", padding: "4px 9px", fontSize: 12 }} onClick={() => printRewardDocument("ticket", g.id).catch((err: Error) => window.alert(err.message || "No se pudo imprimir"))} title="Volver a imprimir el ticket del premio">
                             🎁 Reimprimir ticket
                           </button>
                         </td>

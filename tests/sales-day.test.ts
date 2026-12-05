@@ -108,4 +108,15 @@ describe("ventas de la jornada", () => {
     expect((await ok.json()).day.count).toBe(2);
     expect((await req(adminId, "?date=ayer")).status).toBe(400);
   });
+
+  it("para un reclamo: el pedido para llevar trae teléfono y datos del cliente", async () => {
+    const llevar = await createCounterOrder("whatsapp", { name: "Rosa Díaz", phone: "3755 41-2233" });
+    await addItem(llevar.id, product.id);
+    await cobrar(llevar.id, product.price, "efectivo", "2026-10-20T23:00:00Z");
+    const day = await getSalesDay("2026-10-20");
+    const sale = day.sales.find((x) => x.id === llevar.id)!;
+    expect(sale.kind).not.toBe("mesa");
+    expect(sale).toMatchObject({ customerName: "Rosa Díaz", customerPhone: "3755 41-2233" });
+    expect(sale.items[0]).toMatchObject({ name: product.name, qty: 1 });
+  });
 });
