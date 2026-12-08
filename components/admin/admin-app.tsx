@@ -24,6 +24,7 @@ import { AuditoriaView } from "@/components/admin/auditoria-view";
 import { IngredientesView } from "@/components/admin/ingredientes-view";
 import { ComprasView } from "@/components/admin/compras-view";
 import { TableOpenModal } from "@/components/admin/table-open-modal";
+import { MoveTableModal } from "@/components/admin/move-table-modal";
 import { money, openedSince } from "@/lib/admin/format";
 import { printOrderDocument } from "@/lib/print-client";
 import { playBeep } from "@/lib/admin/beep";
@@ -101,6 +102,9 @@ export function AdminApp() {
   const [pendingTable, setPendingTable] = useState<TableRow | null>(null);
   const [openingTable, setOpeningTable] = useState(false);
   const [editingTable, setEditingTable] = useState(false);
+  const [movingTable, setMovingTable] = useState(false);
+  // Se cortó la conexión con la PC de la caja (wifi, PC apagada o MaderoSys cerrado).
+  const [offline, setOffline] = useState(false);
   const [convertingDelivery, setConvertingDelivery] = useState(false);
   const [convertBusy, setConvertBusy] = useState(false);
   // Pedidos web pendientes (para el aviso y el contador del menú lateral, en cualquier pantalla).
@@ -174,7 +178,13 @@ export function AdminApp() {
     try {
       return await fn();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Error inesperado");
+      const message = error instanceof Error ? error.message : "Error inesperado";
+      // Sin red (wifi cortado, la PC de la caja apagada…): el navegador da un error en inglés.
+      showToast(
+        /failed to fetch|networkerror|load failed|network request failed/i.test(message)
+          ? "Sin conexión con la caja: revisá el wifi y probá de nuevo"
+          : message
+      );
       return null;
     } finally {
       busy.current -= 1;
@@ -184,8 +194,9 @@ export function AdminApp() {
   // Actualización automática (solo con la pestaña visible): trae mesas, pedidos y los pedidos
   // web pendientes, así lo que entra desde el celular o desde otra PC aparece sin refrescar la
   // página. No interrumpe una acción en curso ni pisa un cambio recién hecho.
-  // Cada consulta a la base cuenta en el plan de la nube, así que el ritmo se adapta: cada 8 s
-  // mientras hay movimiento y cada vez más espaciado (hasta 20 s) si la pantalla no cambia.
+  // Con la base en la PC (red del local) consultar es barato: cada 3 s mientras hay movimiento,
+  // así lo que carga un mozo en su celular aparece enseguida en la caja y en los otros celulares;
+  // si la pantalla no cambia, se espacia hasta 10 s. Si se corta la conexión, se avisa arriba.
   useEffect(() => {
     let cancelled = false;
     let running = false;
@@ -193,7 +204,8 @@ export function AdminApp() {
     let unchanged = 0;
     let lastSignature = "";
     let lastVersion = stateVersion.current;
-    const nextDelay = () => (unchanged >= 10 ? 20_000 : unchanged >= 4 ? 12_000 : 8_000);
+    let failures = 0;
+    const nextDelay = () => (failures > 0 ? 3_000 : unchanged >= 20 ? 10_000 : unchanged >= 6 ? 6_000 : 3_000);
 
     async function tick() {
       if (running || document.visibilityState !== "visible") return;
@@ -235,8 +247,14 @@ export function AdminApp() {
         else unchanged += 1;
         lastSignature = signature;
         lastVersion = stateVersion.current;
+        if (stateRes && !stateRes.ok && stateRes.status >= 500) throw new Error("server");
+        if (failures >= 2) showToast("✅ Volvió la conexión con la caja");
+        failures = 0;
+        setOffline(false);
       } catch {
-        // Sin conexión por un momento: se reintenta en el próximo ciclo.
+        // Sin conexión: se reintenta cada 3 s; a la segunda falla seguida se avisa arriba.
+        failures += 1;
+        if (failures >= 2) setOffline(true);
       } finally {
         running = false;
       }
@@ -312,6 +330,21 @@ export function AdminApp() {
     applyState(state);
     setEditingTable(false);
     showToast("Mesa actualizada");
+  }
+
+  // Cambiar de mesa (destino libre) o juntar mesas (destino ocupado): el panel sigue en la mesa nueva.
+  async function moveTable(target: number) {
+    if (!selectedOrderId || !selectedTableNumber) return;
+    const from = selectedTableNumber;
+    setOpeningTable(true);
+    const state = await safeCall(() => postJson("/api/admin/move-table", { orderId: selectedOrderId, tableNumber: target }));
+    setOpeningTable(false);
+    if (!state) return;
+    applyState(state);
+    setMovingTable(false);
+    setSelectedOrderId(state.result.id);
+    setSelectedTableNumber(target);
+    showToast(state.result.merged ? `Mesa ${from} juntada con la Mesa ${target}` : `Pedido pasado de la Mesa ${from} a la Mesa ${target}`);
   }
 
   function closePanel() {
@@ -839,6 +872,7 @@ export function AdminApp() {
               currentOrder && void printTicket(currentOrder.id).then((ok) => ok && showToast("🖨️ Ticket enviado a la impresora"))
             }
             onEditTable={() => setEditingTable(true)}
+            onMoveTable={() => setMovingTable(true)}
             onCancelOrder={canCancel ? cancelOrder : undefined}
             onReprintComanda={reprintComanda}
             onConvertToDelivery={() => setConvertingDelivery(true)}
@@ -891,10 +925,26 @@ export function AdminApp() {
         </div>
       )}
 
+      {offline && (
+        <div className="offline-banner" role="alert">
+          ⚠️ Sin conexión con la caja. Revisá el wifi (y que la PC esté prendida con MaderoSys abierto) — reintentando…
+        </div>
+      )}
+
       {toastMsg && (
         <div className="toast-wrap">
           <div className="toast">{toastMsg}</div>
         </div>
+      )}
+
+      {movingTable && currentOrder && selectedTableNumber && data && (
+        <MoveTableModal
+          fromTable={selectedTableNumber}
+          tables={data.tables}
+          busy={openingTable}
+          onCancel={() => setMovingTable(false)}
+          onConfirm={moveTable}
+        />
       )}
 
       {editingTable && currentOrder && selectedTableNumber && (

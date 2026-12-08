@@ -623,6 +623,93 @@ export async function updateTableDetails(
   return getOrderRow(orderId);
 }
 
+// Cambiar de mesa o juntar mesas. Si la mesa de destino está libre, el pedido se muda entero
+// (con mozo, personas, notas y lo ya enviado a cocina). Si está ocupada, se JUNTAN: los
+// productos pasan al pedido de la otra mesa (que es el que queda), se suman las personas y
+// las notas, y la mesa de origen queda libre. Lo ya impreso en cocina sigue marcado como
+// impreso, así no se repite la comanda. Queda en la auditoría.
+export async function moveOrderToTable(orderId: string, targetTableNumber: number, userId: number | null) {
+  if (!Number.isInteger(targetTableNumber) || targetTableNumber <= 0) throw new Error("Elegí la mesa de destino");
+  const pool = getPool();
+  const client = await pool.connect();
+  let resultId = orderId;
+  try {
+    await client.query("begin");
+    const { rows: srcRows } = await client.query(
+      `select o.*, t.number as table_number, t.status as table_status from gestion_orders o
+       left join gestion_tables t on t.id = o.table_id where o.id = $1`,
+      [orderId]
+    );
+    const src = srcRows[0];
+    if (!src) throw new Error("Ese pedido no existe");
+    if (src.status !== "abierta") throw new Error("La mesa ya se cerró");
+    if (src.table_id == null) throw new Error("Ese pedido no es de una mesa");
+    if (Number(src.table_number) === targetTableNumber) throw new Error("Es la misma mesa");
+
+    const { rows: tRows } = await client.query<{ id: number; status: string }>(
+      "select id, status from gestion_tables where number = $1",
+      [targetTableNumber]
+    );
+    const target = tRows[0];
+    if (!target) throw new Error(`Mesa ${targetTableNumber} no existe`);
+    const { rows: openRows } = await client.query(
+      "select * from gestion_orders where table_id = $1 and status = 'abierta' limit 1",
+      [target.id]
+    );
+    const dest = openRows[0];
+
+    if (!dest) {
+      // Mesa libre: se muda el pedido.
+      await client.query("update gestion_orders set table_id = $2 where id = $1", [orderId, target.id]);
+      await client.query("update gestion_tables set status = $2 where id = $1", [target.id, src.table_status ?? "ocupada"]);
+      await client.query("update gestion_tables set status = 'libre' where id = $1", [src.table_id]);
+      await recordAudit({
+        userId,
+        action: "table_move",
+        entity: "gestion_orders",
+        entityId: orderId,
+        oldValue: { mesa: Number(src.table_number) },
+        newValue: { mesa: targetTableNumber },
+        client,
+      });
+    } else {
+      // Mesa ocupada: se juntan en el pedido de destino.
+      await client.query("update gestion_order_items set order_id = $2 where order_id = $1", [orderId, dest.id]);
+      await client.query("update gestion_web_orders set order_id = $2 where order_id = $1", [orderId, dest.id]);
+      const party = (Number(dest.party_size) || 0) + (Number(src.party_size) || 0);
+      const notes = [dest.notes, src.notes].filter((n) => n && String(n).trim()).join(" · ") || null;
+      await client.query(
+        `update gestion_orders set party_size = $2, notes = $3,
+           waiter = coalesce(waiter, $4), customer_name = coalesce(customer_name, $5),
+           kitchen_status = coalesce(kitchen_status, $6), kitchen_sent_at = coalesce(kitchen_sent_at, $7),
+           ticket_printed_total = null
+         where id = $1`,
+        [dest.id, party > 0 ? party : null, notes, src.waiter ?? null, src.customer_name ?? null, src.kitchen_status ?? null, src.kitchen_sent_at ?? null]
+      );
+      await client.query("delete from gestion_orders where id = $1", [orderId]);
+      await client.query("update gestion_tables set status = 'libre' where id = $1", [src.table_id]);
+      if (target.status === "libre") await client.query("update gestion_tables set status = 'ocupada' where id = $1", [target.id]);
+      await recordAudit({
+        userId,
+        action: "table_merge",
+        entity: "gestion_orders",
+        entityId: String(dest.id),
+        oldValue: { mesa: Number(src.table_number), pedido: orderId },
+        newValue: { juntadaEn: targetTableNumber },
+        client,
+      });
+      resultId = String(dest.id);
+    }
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+  return { ...(await getOrderRow(resultId)), table_number: targetTableNumber, merged: resultId !== orderId };
+}
+
 // Anular un pedido ABIERTO (mesa, mostrador o delivery que nunca se cobró): se borra el
 // pedido con sus productos, se libera la mesa y, si venía del menú online, el pedido web
 // queda como rechazado. No toca stock (el stock se descuenta recién al cobrar) ni ventas.
