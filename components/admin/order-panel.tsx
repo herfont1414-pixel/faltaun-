@@ -2,7 +2,7 @@
 
 import { osmLink } from "@/lib/geo";
 import { useEffect, useRef, useState } from "react";
-import { X, Printer, Pencil, ChevronDown } from "lucide-react";
+import { X, Printer, Pencil, ChevronDown, ArrowLeftRight } from "lucide-react";
 import { openedSince } from "@/lib/admin/format";
 import { money } from "@/lib/admin/format";
 import { PaymentPicker } from "@/components/admin/payment-picker";
@@ -52,6 +52,7 @@ interface OrderPanelProps {
   onPrintTicket: () => void;
   // Solo mesas: abre "Editar mesa" (personas, cliente, mozo).
   onEditTable?: () => void;
+  onMoveTable?: () => void;
   // Anular el pedido abierto (sin cobrarlo).
   onCancelOrder?: () => void;
   // Reimprime la comanda con todo lo ya enviado (el envío normal imprime solo lo nuevo).
@@ -92,6 +93,7 @@ export function OrderPanel({
   onChangeItemNote,
   onPrintTicket,
   onEditTable,
+  onMoveTable,
 }: OrderPanelProps) {
   const [showPayment, setShowPayment] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -231,9 +233,15 @@ export function OrderPanel({
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             {tableNumber && onEditTable && (
-              <button type="button" className="op-edit" onClick={onEditTable}>
+              <button type="button" className="op-edit" onClick={onEditTable} title="Editar personas, cliente y mozo">
                 <Pencil className="h-3.5 w-3.5" />
-                Editar mesa
+                Editar
+              </button>
+            )}
+            {tableNumber && onMoveTable && (
+              <button type="button" className="op-edit" onClick={onMoveTable} title="Cambiar de mesa o juntar con otra">
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                Mover
               </button>
             )}
             <button type="button" className="op-close" onClick={onClose}>

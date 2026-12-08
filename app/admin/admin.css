@@ -1832,3 +1832,19 @@
 .mostrador {
   min-height: 0;
 }
+
+/* Aviso fijo arriba cuando el celular (o la PC) pierde la conexión con la caja. */
+.offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 95;
+  background: #b91c1c;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  padding: 8px 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
