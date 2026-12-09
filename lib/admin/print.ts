@@ -1,4 +1,5 @@
 import { getPool } from "@/lib/admin/db";
+import { nestExtras } from "@/lib/extras";
 
 export interface PrintableItem {
   id: string;
@@ -9,6 +10,10 @@ export interface PrintableItem {
   category: string;
   area: string;
   note: string | null;
+  // Extra pegado a otro producto: sale debajo, con "+". Si ese producto no sale en esta comanda
+  // (se imprimió antes), se aclara de cuál es.
+  extra?: boolean;
+  extraOf?: string | null;
 }
 
 export interface PrintableOrder {
@@ -53,13 +58,13 @@ export async function getPrintableOrder(orderId: string, options: { all?: boolea
   const orderRow = orderRows[0];
 
   const { rows: itemRows } = await pool.query(
-    `select oi.id, oi.product_name, oi.qty, oi.note, oi.comanda_printed_qty, c.name as category_name, pa.nombre as area_name
+    `select oi.id, oi.product_name, oi.qty, oi.note, oi.comanda_printed_qty, oi.parent_item_id, c.name as category_name, pa.nombre as area_name
      from gestion_order_items oi
      join gestion_products p on p.name = oi.product_name
      join gestion_categories c on c.id = p.category_id
      left join gestion_print_areas pa on pa.id = p.print_area_id
      where oi.order_id = $1 and oi.sent_to_kitchen = true
-     order by c.sort_order, oi.product_name`,
+     order by coalesce(oi.added_seq, 0), c.sort_order, oi.product_name`,
     [orderId]
   );
   // Áreas que no salen en la comanda (ej. Barra): sus productos ni se imprimen ni cuentan como
@@ -71,13 +76,19 @@ export async function getPrintableOrder(orderId: string, options: { all?: boolea
   const pending = (r: { qty: number; comanda_printed_qty: number | null }) => Math.max(0, Number(r.qty) - Number(r.comanda_printed_qty ?? 0));
   const wanted = options.all ? kitchenRows : kitchenRows.filter((r) => pending(r) > 0);
   const addition = !options.all && kitchenRows.some((r) => Number(r.comanda_printed_qty ?? 0) > 0) && wanted.length > 0;
-  const items: PrintableItem[] = wanted.map((r) => ({
-    id: String(r.id),
+  // Cada extra (doble carne, salsa extra…) va justo debajo de su producto.
+  const nameById = new Map(itemRows.map((r) => [String(r.id), String(r.product_name)]));
+  const wantedIds = new Set(wanted.map((r) => String(r.id)));
+  const ordered = nestExtras(wanted.map((r) => ({ ...r, id: String(r.id), parentId: r.parent_item_id ? String(r.parent_item_id) : null })));
+  const items: PrintableItem[] = ordered.map((r) => ({
+    id: r.id,
     name: r.product_name,
     qty: options.all ? Number(r.qty) : pending(r),
     category: r.category_name,
     area: r.area_name ?? fallbackArea(r.category_name),
     note: r.note ?? null,
+    extra: !!r.parentId && nameById.has(r.parentId),
+    extraOf: r.parentId && nameById.has(r.parentId) && !wantedIds.has(r.parentId) ? nameById.get(r.parentId)! : null,
   }));
 
   return {
@@ -149,11 +160,12 @@ export async function getPrintableTicket(orderId: string): Promise<PrintableTick
   const order = orderRows[0];
 
   const { rows: itemRows } = await pool.query(
-    `select product_name, price, qty, note from gestion_order_items where order_id = $1 order by id`,
+    `select id, product_name, price, qty, note, parent_item_id from gestion_order_items where order_id = $1 order by coalesce(added_seq, 0), id`,
     [orderId]
   );
-  const items = itemRows.map((r) => ({
-    name: r.product_name,
+  const items = nestExtras(itemRows.map((r) => ({ ...r, id: String(r.id), parentId: r.parent_item_id ? String(r.parent_item_id) : null }))).map((r) => ({
+    // Los extras van debajo de su producto, con "+".
+    name: r.parentId ? `+ ${r.product_name}` : r.product_name,
     qty: r.qty,
     price: toNumber(r.price),
     note: r.note ?? null,

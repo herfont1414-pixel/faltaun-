@@ -4,6 +4,7 @@ import { ensureSeeded } from "@/lib/admin/seed";
 import { recordStockMovement } from "@/lib/admin/stock-movements";
 import { assertPaymentsCoverTotal, normalizePayments } from "@/lib/admin/payments";
 import { recordAudit } from "@/lib/admin/auth";
+import { isExtraProduct, nestExtras, nextItemSeq } from "@/lib/extras";
 import { jornadaKey, jornadaStart } from "@/lib/admin/sales-day";
 import type {
   AdminProduct,
@@ -96,10 +97,11 @@ async function attachItems(orderRows: any[]): Promise<Order[]> {
     sent_to_kitchen: boolean;
     comanda_printed_qty: number;
     note: string | null;
-  }>(`select * from gestion_order_items where order_id in (${placeholders}) order by id`, ids);
+    parent_item_id: string | null;
+  }>(`select * from gestion_order_items where order_id in (${placeholders}) order by coalesce(added_seq, 0), id`, ids);
 
   return orderRows.map((o) => {
-    const items: OrderItem[] = itemRows
+    const items: OrderItem[] = nestExtras(itemRows
       .filter((it) => it.order_id === o.id)
       .map((it) => ({
         id: it.id,
@@ -109,7 +111,8 @@ async function attachItems(orderRows: any[]): Promise<Order[]> {
         sentToKitchen: it.sent_to_kitchen,
         comandaPrintedQty: Number(it.comanda_printed_qty ?? 0),
         note: it.note ?? null,
-      }));
+        parentId: it.parent_item_id ? String(it.parent_item_id) : null,
+      })));
     const shippingCost = money(o.shipping_cost ?? 0);
     const liveTotal = items.reduce((sum, it) => sum + it.price * it.qty, 0) + (o.is_delivery ? shippingCost : 0);
     return {
@@ -284,16 +287,29 @@ export async function addItem(orderId: string, productId: number) {
   await assertStockFor(orderId, { productId: product.id }, 1);
 
   const price = money(product.price);
+  // Un extra (doble carne, salsa extra…) queda pegado a lo último que se cargó que no sea otro
+  // extra; si ese producto ya tiene este mismo extra, se suma una unidad (triple carne = 2).
+  let parentId: string | null = null;
+  if (isExtraProduct(product.name)) {
+    const { rows: lines } = await pool.query<{ id: string; product_name: string; parent_item_id: string | null }>(
+      "select id, product_name, parent_item_id from gestion_order_items where order_id = $1 order by coalesce(added_seq, 0) desc, id desc",
+      [orderId]
+    );
+    const parent = lines.find((l) => !l.parent_item_id && !isExtraProduct(l.product_name));
+    parentId = parent ? String(parent.id) : null;
+  }
   const { rows: existing } = await pool.query(
-    "select id, qty from gestion_order_items where order_id = $1 and product_id = $2",
-    [orderId, product.id]
+    parentId
+      ? "select id, qty from gestion_order_items where order_id = $1 and product_id = $2 and parent_item_id = $3"
+      : "select id, qty from gestion_order_items where order_id = $1 and product_id = $2 and parent_item_id is null",
+    parentId ? [orderId, product.id, parentId] : [orderId, product.id]
   );
   if (existing[0]) {
     await pool.query("update gestion_order_items set qty = qty + 1 where id = $1", [existing[0].id]);
   } else {
     await pool.query(
-      "insert into gestion_order_items (order_id, product_name, price, product_id) values ($1, $2, $3, $4)",
-      [orderId, product.name, price, product.id]
+      "insert into gestion_order_items (order_id, product_name, price, product_id, added_seq, parent_item_id) values ($1, $2, $3, $4, $5, $6)",
+      [orderId, product.name, price, product.id, nextItemSeq(), parentId]
     );
   }
   return getOrderRow(orderId);

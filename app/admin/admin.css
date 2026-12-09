@@ -1878,3 +1878,13 @@
     display: none;
   }
 }
+
+/* Extra pegado a un producto (doble carne de una burger): debajo y corrido a la derecha. */
+.ticket-item-wrap.is-extra {
+  padding-left: 22px;
+  background: #faf8f4;
+}
+.ti-extra-mark {
+  color: var(--accent, #ff5a1f);
+  font-weight: 800;
+}
