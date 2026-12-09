@@ -22,8 +22,9 @@ export async function getMenuItems(): Promise<MenuItem[]> {
       in_stock: boolean;
       stock_qty: number | null;
       show_online: boolean;
+      description: string | null;
     }>(`
-      select p.id, p.name, p.price, p.in_stock, p.stock_qty, p.show_online, c.name as category_name
+      select p.id, p.name, p.price, p.in_stock, p.stock_qty, p.show_online, p.description, c.name as category_name
       from gestion_products p
       join gestion_categories c on c.id = p.category_id
       where p.active = true
@@ -44,7 +45,7 @@ export async function getMenuItems(): Promise<MenuItem[]> {
       .map((r) => ({
         id: String(r.id),
         name: r.name,
-        description: "",
+        description: r.description ?? "",
         price: parseFloat(r.price),
         image_url: null,
         category: r.category_name,

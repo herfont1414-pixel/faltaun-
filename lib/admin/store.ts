@@ -886,8 +886,9 @@ export async function listAllProducts(): Promise<AdminProduct[]> {
     category_name: string;
     sort_order: number;
     print_area_id: number | null;
+    description: string | null;
   }>(`
-    select p.id, p.name, p.price, p.active, p.in_stock, p.stock_qty, p.show_online, p.print_area_id,
+    select p.id, p.name, p.price, p.active, p.in_stock, p.stock_qty, p.show_online, p.print_area_id, p.description,
            c.name as category_name, c.sort_order
     from gestion_products p
     join gestion_categories c on c.id = p.category_id
@@ -903,6 +904,7 @@ export async function listAllProducts(): Promise<AdminProduct[]> {
     stockQty: r.stock_qty,
     category: r.category_name,
     printAreaId: r.print_area_id,
+    description: r.description ?? null,
   }));
 }
 
@@ -918,9 +920,11 @@ export async function createProduct(
     stockQty?: number | null;
     showOnline?: boolean;
     printAreaId?: number | null;
+    description?: string | null;
   },
   userId: number | null = null
 ) {
+  const description = cleanDescription(input.description);
   const name = String(input.name ?? "").replace(/\s+/g, " ").trim();
   if (name.length < 2 || name.length > 60) throw new Error("Escribí el nombre del producto (de 2 a 60 letras)");
   const price = Number(input.price);
@@ -965,16 +969,16 @@ export async function createProduct(
       id = Number(inThisCategory.id);
       await client.query(
         `update gestion_products set name = $2, price = $3, active = true, in_stock = $4, stock_qty = $5,
-           show_online = $6, print_area_id = $7, created_in_panel = true
+           show_online = $6, print_area_id = $7, created_in_panel = true, description = $8
          where id = $1`,
-        [id, name, price, stockQty === null || stockQty > 0, stockQty, showOnline, printAreaId]
+        [id, name, price, stockQty === null || stockQty > 0, stockQty, showOnline, printAreaId, description]
       );
     } else {
       const { rows } = await client.query<{ id: number }>(
-        `insert into gestion_products (category_id, name, price, active, in_stock, stock_qty, show_online, print_area_id, created_in_panel)
-         values ($1, $2, $3, true, $4, $5, $6, $7, true)
+        `insert into gestion_products (category_id, name, price, active, in_stock, stock_qty, show_online, print_area_id, created_in_panel, description)
+         values ($1, $2, $3, true, $4, $5, $6, $7, true, $8)
          returning id`,
-        [categoryId, name, price, stockQty === null || stockQty > 0, stockQty, showOnline, printAreaId]
+        [categoryId, name, price, stockQty === null || stockQty > 0, stockQty, showOnline, printAreaId, description]
       );
       id = Number(rows[0].id);
     }
@@ -996,9 +1000,19 @@ export async function createProduct(
   }
 }
 
+// Descripción del producto ("qué lleva"): una sola línea de hasta 300 letras; vacía = sin descripción.
+export const DESCRIPTION_MAX = 300;
+export function cleanDescription(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const text = raw.replace(/\s+/g, " ").trim();
+  if (text.length > DESCRIPTION_MAX) throw new Error(`La descripción puede tener hasta ${DESCRIPTION_MAX} letras`);
+  return text || null;
+}
+
 export async function updateProduct(
   id: number,
   changes: {
+    description?: string | null;
     price?: number;
     active?: boolean;
     showOnline?: boolean;
@@ -1008,6 +1022,9 @@ export async function updateProduct(
   }
 ) {
   const pool = getPool();
+  if (changes.description !== undefined) {
+    await pool.query("update gestion_products set description = $2 where id = $1", [id, cleanDescription(changes.description)]);
+  }
   if (changes.price !== undefined) {
     await pool.query("update gestion_products set price = $2 where id = $1", [id, changes.price]);
   }

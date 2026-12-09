@@ -145,6 +145,8 @@ export interface AdminProduct {
   stockQty: number | null;
   category: string;
   printAreaId: number | null;
+  // Qué lleva (se muestra en el menú online).
+  description: string | null;
 }
 
 export interface Customer {

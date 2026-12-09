@@ -34,7 +34,7 @@ export const PUBLISHED_TABLES: TableSpec[] = [
   { name: "gestion_categories", cols: ["id", "name", "sort_order"], key: "id", mode: "replace", orderBy: "id" },
   {
     name: "gestion_products",
-    cols: ["id", "category_id", "name", "price", "active", "in_stock", "stock_qty", "show_online"],
+    cols: ["id", "category_id", "name", "price", "active", "in_stock", "stock_qty", "show_online", "description"],
     key: "id",
     mode: "replace",
     orderBy: "id",
