@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { money } from "@/lib/admin/format";
 import { CHANNEL_LABEL, DELIVERY_STATUS_LABEL } from "@/lib/admin/order-labels";
-import { CustomerNameInput, customerSummary } from "@/components/admin/customer-name-input";
+import { CustomerNameInput, customerSummary, findCustomerByPhone } from "@/components/admin/customer-name-input";
 import type { DirectoryCustomer } from "@/lib/admin/crm";
 import type { DeliveryZone, Order } from "@/lib/admin/types";
 
@@ -112,6 +112,19 @@ export function MostradorView({
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [picked, setPicked] = useState<DirectoryCustomer | null>(null);
+  const [phone, setPhone] = useState("");
+  // Cliente ya registrado con ese teléfono (undefined: todavía no se buscó).
+  const [phoneKnown, setPhoneKnown] = useState<DirectoryCustomer | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    setPhoneKnown(undefined);
+    if (phone.replace(/\D/g, "").length < 8) return;
+    const t = setTimeout(() => findCustomerByPhone(phone).then((c) => !cancelled && setPhoneKnown(c)), 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [phone]);
   const [channel, setChannel] = useState<"mostrador" | "whatsapp">("mostrador");
   const [delivery, setDelivery] = useState(false);
   const [zones, setZones] = useState<DeliveryZone[]>([]);
@@ -133,6 +146,7 @@ export function MostradorView({
     setShowForm(false);
     setName("");
     setPicked(null);
+    setPhone("");
     setChannel("mostrador");
     setDelivery(false);
     setZoneName("");
@@ -151,7 +165,7 @@ export function MostradorView({
       name: name.trim(),
       zone: delivery ? zoneName || null : null,
       address: address.trim(),
-      phone: picked?.phone ?? "",
+      phone: phone.trim() || picked?.phone || "",
     });
     resetForm();
   }
@@ -189,12 +203,33 @@ export function MostradorView({
                 onPick={(c) => {
                   setName(c.name);
                   setPicked(c);
+                  if (c.phone) setPhone(c.phone);
                   if (c.address && !address.trim()) setAddress(c.address);
                 }}
                 className="caja-input"
                 placeholder="Ej: Carmen — escribí y elegí"
               />
               {picked && <p className="cust-picked">{customerSummary(picked)}</p>}
+            </div>
+
+            <div className="caja-field">
+              <label>Teléfono (opcional, para registrar al cliente)</label>
+              <input
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="caja-input"
+                placeholder="Ej: 3755 41-2233"
+              />
+              {phoneKnown && !picked && (
+                <p className="cust-picked">
+                  ✅ Ya registrado: {phoneKnown.name} · {phoneKnown.orders} compra{phoneKnown.orders === 1 ? "" : "s"}
+                </p>
+              )}
+              {phoneKnown === null && (
+                <p className="cust-picked" style={{ color: "#15803d" }}>🆕 Cliente nuevo: queda registrado con esta compra al cobrar.</p>
+              )}
             </div>
 
             <div className="caja-field">

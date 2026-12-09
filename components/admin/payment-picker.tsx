@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { findCustomerByPhone } from "@/components/admin/customer-name-input";
+import type { DirectoryCustomer } from "@/lib/admin/crm";
 import { Trash2 } from "lucide-react";
 import { money } from "@/lib/admin/format";
 import { changeCents, fromCents, toCents } from "@/lib/admin/payments";
@@ -9,7 +11,16 @@ import type { Customer, OrderPayment, PaymentMethod } from "@/lib/admin/types";
 interface PaymentPickerProps {
   total: number;
   onCancel: () => void;
-  onConfirm: (payments: OrderPayment[], customerId: number | null, loyaltyPhone: string | null, printTicket: boolean) => void;
+  onConfirm: (
+    payments: OrderPayment[],
+    customerId: number | null,
+    loyaltyPhone: string | null,
+    printTicket: boolean,
+    customerName: string | null
+  ) => void;
+  // Cliente cargado en el pedido (nombre y teléfono): el teléfono ya viene puesto para registrar
+  // la compra y sumar el sello; si no está registrado, se registra con esta compra.
+  customer?: { name: string | null; phone: string | null };
   onPartial: () => void;
   // Si ya se imprimió la cuenta de este pedido (y no cambió), al cobrar no se imprime de nuevo.
   alreadyPrinted?: boolean;
@@ -54,7 +65,7 @@ function amountToString(cents: number) {
   return cents > 0 ? String(fromCents(cents)) : "";
 }
 
-export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alreadyPrinted = false }: PaymentPickerProps) {
+export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alreadyPrinted = false, customer }: PaymentPickerProps) {
   const [printTicket, setPrintTicket] = useState(!alreadyPrinted);
   const [lines, setLines] = useState<Line[]>([
     {
@@ -72,7 +83,25 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
   const [results, setResults] = useState<Customer[]>([]);
   const [selected, setSelected] = useState<Customer | null>(null);
   const [searching, setSearching] = useState(false);
-  const [loyaltyPhone, setLoyaltyPhone] = useState("");
+  const [loyaltyPhone, setLoyaltyPhone] = useState(customer?.phone ?? "");
+  const [clientName, setClientName] = useState(customer?.name ?? "");
+  // undefined: todavía no se buscó; null: no está registrado.
+  const [known, setKnown] = useState<DirectoryCustomer | null | undefined>(undefined);
+  const phoneDigits = loyaltyPhone.replace(/\D/g, "").length;
+  useEffect(() => {
+    let cancelled = false;
+    setKnown(undefined);
+    if (phoneDigits < 8) return;
+    const t = setTimeout(() => {
+      findCustomerByPhone(loyaltyPhone).then((c) => {
+        if (!cancelled) setKnown(c);
+      });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [loyaltyPhone, phoneDigits]);
   const [partial, setPartial] = useState(false);
 
   async function search(value: string) {
@@ -147,7 +176,8 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
       amount: fromCents(lineInfo[i].amountCents),
       ...(lineInfo[i].receivedFilled ? { received: Number(l.received) } : {}),
     }));
-    onConfirm(payments, selected?.id ?? null, loyaltyPhone.trim() || null, printTicket);
+    // El nombre solo se manda para un cliente nuevo: a uno ya registrado no se le cambia.
+    onConfirm(payments, selected?.id ?? null, loyaltyPhone.trim() || null, printTicket, known === null ? clientName.trim() || null : null);
   }
 
   const summaryColor = covered ? "var(--green-dark)" : "var(--red)";
@@ -389,7 +419,9 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
             <input
               value={loyaltyPhone}
               onChange={(e) => setLoyaltyPhone(e.target.value)}
-              placeholder="Teléfono (Fidelidad) — opcional"
+              placeholder="📱 Teléfono del cliente (registra la compra y suma sello) — opcional"
+              inputMode="tel"
+              aria-label="Teléfono del cliente"
               style={{
                 width: "100%",
                 padding: "8px 10px",
@@ -398,6 +430,26 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
                 fontSize: 13,
               }}
             />
+            {phoneDigits >= 8 && known && (
+              <div data-testid="pay-customer" style={{ fontSize: 12.5, color: "#15803d", marginTop: 4 }}>
+                ✅ {known.name} · {known.orders} compra{known.orders === 1 ? "" : "s"}
+                {known.stamps > 0 ? ` · ${known.stamps} sello${known.stamps === 1 ? "" : "s"}` : ""} — se suma esta compra
+              </div>
+            )}
+            {phoneDigits >= 8 && known === null && (
+              <div data-testid="pay-new-customer" style={{ marginTop: 6, padding: "8px 10px", borderRadius: 8, background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: "#15803d", marginBottom: 4 }}>
+                  🆕 Cliente nuevo: queda registrado con esta compra
+                </div>
+                <input
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  placeholder="Nombre del cliente"
+                  aria-label="Nombre del cliente nuevo"
+                  style={{ width: "100%", padding: "7px 9px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 13 }}
+                />
+              </div>
+            )}
           </div>
         </>
       )}

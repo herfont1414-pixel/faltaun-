@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { money } from "@/lib/admin/format";
 import { matchCustomers } from "@/lib/admin/customer-match";
 import type { DirectoryCustomer } from "@/lib/admin/crm";
+import { whatsappDigits } from "@/lib/phone";
 
 // La lista se trae una vez y se reusa un rato entre formularios (se filtra en la pantalla,
 // así las sugerencias salen al instante aunque la base esté en la nube).
@@ -26,6 +27,19 @@ function loadDirectory(): Promise<DirectoryCustomer[]> {
       });
   }
   return inflight;
+}
+
+// Busca un cliente ya registrado por teléfono (escrito de cualquier forma: +54 9…, 0…, con guiones).
+export async function findCustomerByPhone(phone: string): Promise<DirectoryCustomer | null> {
+  const target = whatsappDigits(phone);
+  if (target.replace(/\D/g, "").length < 8) return null;
+  const list = await loadDirectory();
+  return list.find((c) => c.phone && whatsappDigits(c.phone) === target) ?? null;
+}
+
+// Para que, después de registrar un cliente, la lista se vuelva a pedir y ya aparezca.
+export function forgetDirectoryCache() {
+  cache = null;
 }
 
 const shortDate = (iso: string) => {
