@@ -24,6 +24,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   }>("select price, active, in_stock, stock_qty from gestion_products where id = $1", [id]);
 
   const changes = {
+    description: "description" in body ? (typeof body.description === "string" ? body.description : null) : undefined,
     price: typeof body.price === "number" ? body.price : undefined,
     active: typeof body.active === "boolean" ? body.active : undefined,
     showOnline: typeof body.showOnline === "boolean" ? body.showOnline : undefined,
@@ -32,7 +33,11 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     printAreaId:
       "printAreaId" in body ? (body.printAreaId === null ? null : Number(body.printAreaId)) : undefined,
   };
-  await updateProduct(id, changes);
+  try {
+    await updateProduct(id, changes);
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo guardar" }, { status: 400 });
+  }
 
   if (changes.price !== undefined || changes.stockQty !== undefined) {
     await recordAudit({

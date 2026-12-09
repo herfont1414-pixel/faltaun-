@@ -37,6 +37,7 @@ export async function POST(request: NextRequest) {
         stockQty: body.stockQty === "" || body.stockQty === undefined ? null : body.stockQty,
         showOnline: body.showOnline !== false,
         printAreaId: body.printAreaId ?? null,
+        description: typeof body.description === "string" ? body.description : null,
       },
       actor.id
     );
