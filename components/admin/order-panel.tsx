@@ -59,6 +59,8 @@ interface OrderPanelProps {
   // Solo mesas: abre "Editar mesa" (personas, cliente, mozo).
   onEditTable?: () => void;
   onMoveTable?: () => void;
+  // Pedidos que no son de mesa: corregir nombre, teléfono y dirección.
+  onEditCustomer?: () => void;
   // Anular el pedido abierto (sin cobrarlo).
   onCancelOrder?: () => void;
   // Reimprime la comanda con todo lo ya enviado (el envío normal imprime solo lo nuevo).
@@ -100,6 +102,7 @@ export function OrderPanel({
   onPrintTicket,
   onEditTable,
   onMoveTable,
+  onEditCustomer,
 }: OrderPanelProps) {
   const [showPayment, setShowPayment] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -240,6 +243,12 @@ export function OrderPanel({
           <div style={{ display: "flex", gap: 6 }}>
             {tableNumber && onEditTable && (
               <button type="button" className="op-edit" onClick={onEditTable} title="Editar personas, cliente y mozo">
+                <Pencil className="h-3.5 w-3.5" />
+                Editar
+              </button>
+            )}
+            {!tableNumber && onEditCustomer && (
+              <button type="button" className="op-edit" onClick={onEditCustomer} title="Cambiar nombre, teléfono o dirección">
                 <Pencil className="h-3.5 w-3.5" />
                 Editar
               </button>

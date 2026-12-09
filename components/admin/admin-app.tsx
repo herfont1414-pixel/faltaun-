@@ -25,6 +25,7 @@ import { IngredientesView } from "@/components/admin/ingredientes-view";
 import { ComprasView } from "@/components/admin/compras-view";
 import { TableOpenModal } from "@/components/admin/table-open-modal";
 import { MoveTableModal } from "@/components/admin/move-table-modal";
+import { OrderCustomerModal } from "@/components/admin/order-customer-modal";
 import { forgetDirectoryCache } from "@/components/admin/customer-name-input";
 import { money, openedSince } from "@/lib/admin/format";
 import { printOrderDocument } from "@/lib/print-client";
@@ -104,6 +105,7 @@ export function AdminApp() {
   const [openingTable, setOpeningTable] = useState(false);
   const [editingTable, setEditingTable] = useState(false);
   const [movingTable, setMovingTable] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState(false);
   // Se cortó la conexión con la PC de la caja (wifi, PC apagada o MaderoSys cerrado).
   const [offline, setOffline] = useState(false);
   const [convertingDelivery, setConvertingDelivery] = useState(false);
@@ -331,6 +333,17 @@ export function AdminApp() {
     applyState(state);
     setEditingTable(false);
     showToast("Mesa actualizada");
+  }
+
+  async function saveOrderCustomer(details: { name: string; phone: string; address: string }) {
+    if (!selectedOrderId) return;
+    setOpeningTable(true);
+    const state = await safeCall(() => postJson("/api/admin/order-customer", { orderId: selectedOrderId, ...details }));
+    setOpeningTable(false);
+    if (!state) return;
+    applyState(state);
+    setEditingCustomer(false);
+    showToast("Datos del pedido actualizados");
   }
 
   // Cambiar de mesa (destino libre) o juntar mesas (destino ocupado): el panel sigue en la mesa nueva.
@@ -882,6 +895,7 @@ export function AdminApp() {
             }
             onEditTable={() => setEditingTable(true)}
             onMoveTable={() => setMovingTable(true)}
+            onEditCustomer={() => setEditingCustomer(true)}
             onCancelOrder={canCancel ? cancelOrder : undefined}
             onReprintComanda={reprintComanda}
             onConvertToDelivery={() => setConvertingDelivery(true)}
@@ -944,6 +958,16 @@ export function AdminApp() {
         <div className="toast-wrap">
           <div className="toast">{toastMsg}</div>
         </div>
+      )}
+
+      {editingCustomer && currentOrder && (
+        <OrderCustomerModal
+          initial={{ name: currentOrder.customerName, phone: currentOrder.customerPhone, address: currentOrder.customerAddress }}
+          isDelivery={currentOrder.isDelivery}
+          busy={openingTable}
+          onCancel={() => setEditingCustomer(false)}
+          onConfirm={saveOrderCustomer}
+        />
       )}
 
       {movingTable && currentOrder && selectedTableNumber && data && (
