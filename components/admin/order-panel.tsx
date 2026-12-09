@@ -45,7 +45,13 @@ interface OrderPanelProps {
   onClose: () => void;
   onSendKitchen: () => void;
   onRequestBill: () => void;
-  onFinalize: (payments: OrderPayment[], customerId: number | null, loyaltyPhone: string | null, printTicket: boolean) => void;
+  onFinalize: (
+    payments: OrderPayment[],
+    customerId: number | null,
+    loyaltyPhone: string | null,
+    printTicket: boolean,
+    customerName: string | null
+  ) => void;
   onChangeDeliveryStatus?: (status: "preparando" | "en_camino" | "entregado") => void;
   onChangeNotes: (notes: string) => void;
   onChangeItemNote: (itemId: string, note: string) => void;
@@ -472,10 +478,11 @@ export function OrderPanel({
               hint={order.paymentHint}
               alreadyPrinted={order.ticketPrintedTotal !== null && Math.abs(order.ticketPrintedTotal - order.total) < 0.005}
               onCancel={() => setShowPayment(false)}
-              onConfirm={(payments, customerId, loyaltyPhone, printTicket) => {
+              customer={{ name: order.customerName, phone: order.customerPhone }}
+              onConfirm={(payments, customerId, loyaltyPhone, printTicket, customerName) => {
                 setShowPayment(false);
                 setSheetOpen(false);
-                onFinalize(payments, customerId, loyaltyPhone, printTicket);
+                onFinalize(payments, customerId, loyaltyPhone, printTicket, customerName);
               }}
               onPartial={() => {
                 setShowPayment(false);

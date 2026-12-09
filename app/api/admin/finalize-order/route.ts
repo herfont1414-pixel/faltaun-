@@ -2,17 +2,19 @@ import { NextRequest } from "next/server";
 import { ok } from "@/lib/admin/api-helpers";
 import { finalizeOrder } from "@/lib/admin/store";
 import { getPool } from "@/lib/admin/db";
-import { addStamp, recoverClosedOrderStamp } from "@/lib/admin/loyalty";
+import { addStamp, recoverClosedOrderStamp, resolveLoyaltyPhone } from "@/lib/admin/loyalty";
 import type { StampResult } from "@/lib/admin/loyalty";
 import { recordAudit } from "@/lib/admin/auth";
 import type { OrderPayment } from "@/lib/admin/types";
 
 export async function POST(request: NextRequest) {
-  const { orderId, payments, customerId, loyaltyPhone } = (await request.json()) as {
+  const { orderId, payments, customerId, loyaltyPhone, customerName } = (await request.json()) as {
     orderId: string;
     payments: OrderPayment[];
     customerId: number | null;
     loyaltyPhone?: string | null;
+    // Nombre para registrar al cliente si es nuevo (si no viene, el del pedido).
+    customerName?: string | null;
   };
   return ok(request, async (actor) => {
     // Un pedido hecho desde el menú online suma su sello recién acá, al cobrarlo (no al
@@ -22,6 +24,13 @@ export async function POST(request: NextRequest) {
       "select id, customer_phone, customer_name from gestion_web_orders where order_id = $1",
       [orderId]
     );
+    // Teléfono y nombre cargados en el pedido (mostrador / WhatsApp / mesa): si en el cobro no se
+    // puso otro teléfono, se usa ese; así el cliente queda registrado con esta compra.
+    const { rows: own } = await getPool().query<{ customer_phone: string | null; customer_name: string | null }>(
+      "select customer_phone, customer_name from gestion_orders where id = $1",
+      [orderId]
+    );
+    const orderName = own[0]?.customer_name?.trim() || null;
     const stampPhone = loyaltyPhone?.trim() || web[0]?.customer_phone?.trim() || null;
     const stampKey = web[0]?.id ?? orderId;
 
@@ -39,12 +48,20 @@ export async function POST(request: NextRequest) {
       throw error;
     }
     let loyalty: StampResult | null = null;
+    // Nombre con el que queda registrado: el escrito en el cobro, el del pedido web o, solo si es un
+    // cliente nuevo, el del pedido (a un cliente que ya existe no se le cambia el nombre).
+    let stampName: string | null = (typeof customerName === "string" && customerName.trim().slice(0, 60)) || web[0]?.customer_name || null;
+    if (stampPhone && !stampName && orderName) {
+      const existing = await resolveLoyaltyPhone(getPool(), stampPhone);
+      const { rows: acc } = await getPool().query("select 1 as found from gestion_loyalty_accounts where phone = $1", [existing]);
+      if (!acc[0]) stampName = orderName.slice(0, 60);
+    }
     if (stampPhone) {
       try {
         const account = await addStamp(stampPhone, stampKey, {
           orderTotal: result.total,
           origin: web[0] ? "web" : result.origin,
-          name: web[0]?.customer_name ?? null,
+          name: stampName,
           userId: actor.id,
         });
         loyalty = account.stamp;

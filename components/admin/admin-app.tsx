@@ -25,6 +25,7 @@ import { IngredientesView } from "@/components/admin/ingredientes-view";
 import { ComprasView } from "@/components/admin/compras-view";
 import { TableOpenModal } from "@/components/admin/table-open-modal";
 import { MoveTableModal } from "@/components/admin/move-table-modal";
+import { forgetDirectoryCache } from "@/components/admin/customer-name-input";
 import { money, openedSince } from "@/lib/admin/format";
 import { printOrderDocument } from "@/lib/print-client";
 import { playBeep } from "@/lib/admin/beep";
@@ -582,7 +583,13 @@ export function AdminApp() {
     showToast(`Mesa ${selectedTableNumber} pidió la cuenta`);
   }
 
-  async function finalizeOrder(payments: OrderPayment[], customerId: number | null, loyaltyPhone: string | null, print = true) {
+  async function finalizeOrder(
+    payments: OrderPayment[],
+    customerId: number | null,
+    loyaltyPhone: string | null,
+    print = true,
+    customerName: string | null = null
+  ) {
     if (!selectedOrderId) return;
     const orderId = selectedOrderId;
     const order = data?.openOrders.find((o) => o.id === orderId);
@@ -596,10 +603,12 @@ export function AdminApp() {
         payments,
         customerId,
         loyaltyPhone,
+        customerName,
       })
     );
     if (!state) return;
     applyState(state);
+    if (loyaltyPhone) forgetDirectoryCache(); // si era un cliente nuevo, ya aparece en el buscador
     if (print) printTicket(orderId);
     const changeToGive = payments.reduce(
       (sum, p) => sum + (p.received != null ? changeCents(toCents(p.amount), toCents(p.received)) : 0),
