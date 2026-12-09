@@ -783,6 +783,43 @@ export async function cancelStaleOpenOrders(userId: number | null, now: Date = n
 }
 
 // Precio del envío de un pedido de delivery abierto (se puede ajustar a mano en el pedido).
+// Editar los datos del cliente de un pedido abierto de mostrador, WhatsApp o delivery (en las
+// mesas se usa "Editar mesa"): nombre, teléfono y, en delivery, la dirección.
+export async function updateOrderCustomer(
+  orderId: string,
+  details: { name?: string | null; phone?: string | null; address?: string | null },
+  userId: number | null = null
+) {
+  const pool = getPool();
+  const { rows } = await pool.query<{ status: string; table_id: number | null; is_delivery: boolean | number; customer_name: string | null; customer_phone: string | null; customer_address: string | null }>(
+    "select status, table_id, is_delivery, customer_name, customer_phone, customer_address from gestion_orders where id = $1",
+    [orderId]
+  );
+  const o = rows[0];
+  if (!o) throw new Error("Ese pedido no existe");
+  if (o.status !== "abierta") throw new Error("El pedido ya fue cobrado");
+  if (o.table_id != null) throw new Error("En las mesas se usa «Editar mesa»");
+  const name = details.name?.replace(/\s+/g, " ").trim().slice(0, 60) || null;
+  const phone = details.phone?.trim().slice(0, 30) || null;
+  if (phone && phone.replace(/\D/g, "").length < 6) throw new Error("El teléfono no parece válido");
+  const address = o.is_delivery ? details.address?.replace(/\s+/g, " ").trim().slice(0, 160) || null : o.customer_address;
+  await pool.query("update gestion_orders set customer_name = $2, customer_phone = $3, customer_address = $4 where id = $1", [
+    orderId,
+    name,
+    phone,
+    address,
+  ]);
+  await recordAudit({
+    userId,
+    action: "order_customer_edit",
+    entity: "gestion_orders",
+    entityId: orderId,
+    oldValue: { nombre: o.customer_name, telefono: o.customer_phone, direccion: o.customer_address },
+    newValue: { nombre: name, telefono: phone, direccion: address },
+  });
+  return getOrderRow(orderId);
+}
+
 export async function setShippingCost(orderId: string, rawCost: number) {
   const cost = Number(rawCost);
   if (!Number.isFinite(cost) || cost < 0 || cost > 1_000_000) throw new Error("El envío tiene que ser un monto entre $0 y $1.000.000");
