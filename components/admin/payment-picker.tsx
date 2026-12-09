@@ -39,6 +39,17 @@ const inputStyle: React.CSSProperties = {
   width: "100%",
 };
 
+// Billetes con los que suele pagar la gente: el monto justo y los redondeos para arriba.
+function quickCash(amountCents: number): number[] {
+  if (amountCents <= 0) return [];
+  const out = new Set<number>([amountCents]);
+  for (const step of [1000, 5000, 10000, 20000]) {
+    const c = Math.ceil(amountCents / (step * 100)) * step * 100;
+    if (c > amountCents) out.add(c);
+  }
+  return Array.from(out).sort((a, b) => a - b).slice(0, 5);
+}
+
 function amountToString(cents: number) {
   return cents > 0 ? String(fromCents(cents)) : "";
 }
@@ -122,7 +133,12 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
   }
 
   function removeLine(key: string) {
-    setLines((prev) => (prev.length > 1 ? prev.filter((l) => l.key !== key) : prev));
+    setLines((prev) => {
+      if (prev.length <= 1) return prev;
+      const rest = prev.filter((l) => l.key !== key);
+      // Si queda un solo medio de pago, paga todo: el monto vuelve a ser el total.
+      return rest.length === 1 ? [{ ...rest[0], amount: amountToString(toCents(total)) }] : rest;
+    });
   }
 
   function handleConfirm() {
@@ -159,8 +175,19 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
         </div>
       )}
 
+      {!partial && lines.length === 1 && (
+        <div
+          data-testid="pay-total"
+          style={{ margin: "4px 0 10px", padding: "10px 12px", borderRadius: 12, background: "#18181b", color: "#fff", display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}
+        >
+          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", opacity: 0.8 }}>TOTAL A COBRAR</span>
+          <span style={{ fontSize: 28, fontWeight: 800 }}>{money(total)}</span>
+        </div>
+      )}
+
       {!partial && (
         <>
+          {lines.length > 1 && (
           <div
             data-testid="pay-summary"
             style={{
@@ -189,6 +216,7 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
               </div>
             </div>
           </div>
+          )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 8 }}>
             {lines.map((line, idx) => {
@@ -237,24 +265,27 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
                     )}
                   </div>
 
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <label style={{ flex: 1, fontSize: 11.5, color: "var(--text-dim)" }}>
-                      Monto
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0"
-                        value={line.amount}
-                        onChange={(e) => updateLine(line.key, { amount: e.target.value })}
-                        placeholder="0"
-                        aria-label="Monto"
-                        style={inputStyle}
-                      />
-                    </label>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {/* Con un solo medio de pago el monto es siempre el total: no hace falta escribirlo. */}
+                    {lines.length > 1 && (
+                      <label style={{ flex: "1 1 120px", fontSize: 11.5, color: "var(--text-dim)" }}>
+                        Monto
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="0.01"
+                          min="0"
+                          value={line.amount}
+                          onChange={(e) => updateLine(line.key, { amount: e.target.value })}
+                          placeholder="0"
+                          aria-label="Monto"
+                          style={inputStyle}
+                        />
+                      </label>
+                    )}
                     {line.method === "efectivo" && (
-                      <label style={{ flex: 1, fontSize: 11.5, color: "var(--text-dim)" }}>
-                        Recibido
+                      <label style={{ flex: "1 1 160px", fontSize: 12, fontWeight: 700, color: "var(--text-dim)" }}>
+                        ¿Con cuánto paga? <span style={{ fontWeight: 400 }}>(opcional, para el vuelto)</span>
                         <input
                           type="number"
                           inputMode="decimal"
@@ -262,21 +293,39 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
                           min="0"
                           value={line.received}
                           onChange={(e) => updateLine(line.key, { received: e.target.value })}
-                          placeholder="Opcional"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && canConfirm) handleConfirm();
+                          }}
+                          placeholder="Ej: 40000"
                           aria-label="Recibido"
-                          style={inputStyle}
+                          style={{ ...inputStyle, fontSize: 18, fontWeight: 700 }}
                         />
                       </label>
                     )}
                   </div>
+                  {line.method === "efectivo" && (
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                      {quickCash(info.amountCents).map((cents) => (
+                        <button
+                          key={cents}
+                          type="button"
+                          className="btn"
+                          style={{ flex: "none", padding: "5px 10px", fontSize: 12.5 }}
+                          onClick={() => updateLine(line.key, { received: String(fromCents(cents)) })}
+                        >
+                          {cents === info.amountCents ? "Justo" : money(fromCents(cents))}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {line.method === "efectivo" && info.receivedFilled && (
                     <div
                       data-testid="pay-change"
                       style={{
                         marginTop: 6,
-                        fontSize: 14,
-                        fontWeight: 700,
+                        fontSize: 20,
+                        fontWeight: 800,
                         textAlign: "right",
                         color: info.receivedOk ? "var(--green-dark)" : "var(--red)",
                       }}

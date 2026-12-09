@@ -157,7 +157,7 @@ export function MostradorView({
   }
 
   return (
-    <div className="mostrador">
+    <div className="mostrador orders-view">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, gap: 10, flexWrap: "wrap" }}>
         <h1>{title}</h1>
         {simple ? (
@@ -270,15 +270,16 @@ export function MostradorView({
 
       <div className="m-section">
         <div className="m-section-title">En curso</div>
+        <div className="table-scroll">
         <table className="m-table">
           <thead>
             <tr>
               <th>{simple ? "Origen" : "Canal"}</th>
               {!simple && <th>Cliente</th>}
-              <th className="hide-sm">Hora inicio</th>
-              <th>Estado</th>
-              {!simple && <th className="hide-sm">Cobro</th>}
               <th style={{ textAlign: "right" }}>Total</th>
+              <th>Estado</th>
+              <th className="hide-sm">Hora inicio</th>
+              {!simple && <th className="hide-sm">Cobro</th>}
             </tr>
           </thead>
           <tbody>
@@ -302,7 +303,7 @@ export function MostradorView({
                       <Who order={order} />
                     </td>
                   )}
-                  <td className="hide-sm">{formatTime(order.openedAt)}</td>
+                  <td className="m-total">{money(order.total)}</td>
                   <td>
                     <span className="pill encurso">
                       {order.isDelivery && order.deliveryStatus
@@ -310,6 +311,7 @@ export function MostradorView({
                         : "En curso"}
                     </span>
                   </td>
+                  <td className="hide-sm">{formatTime(order.openedAt)}</td>
                   {!simple && (
                     <td className="hide-sm" style={{ fontSize: 12.5 }}>
                       {order.paymentHint
@@ -319,25 +321,26 @@ export function MostradorView({
                         : "—"}
                     </td>
                   )}
-                  <td className="m-total">{money(order.total)}</td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="m-section">
         <div className="m-section-title">Cerradas (últimas 5)</div>
+        <div className="table-scroll">
         <table className="m-table">
           <thead>
             <tr>
               <th>{simple ? "Origen" : "Canal"}</th>
               {!simple && <th>Cliente</th>}
-              <th className="hide-sm">Fecha y hora</th>
-              <th>Estado</th>
-              {!simple && <th className="hide-sm">Cobro</th>}
               <th style={{ textAlign: "right" }}>Total</th>
+              <th>Estado</th>
+              <th className="hide-sm">Fecha y hora</th>
+              {!simple && <th className="hide-sm">Cobro</th>}
             </tr>
           </thead>
           <tbody>
@@ -356,10 +359,11 @@ export function MostradorView({
                       <Who order={order} />
                     </td>
                   )}
-                  <td className="hide-sm">{formatDateTime(order.closedAt ?? order.openedAt)}</td>
+                  <td className="m-total">{money(order.total)}</td>
                   <td>
                     <span className="pill cerrada">Cerrada</span>
                   </td>
+                  <td className="hide-sm">{formatDateTime(order.closedAt ?? order.openedAt)}</td>
                   {!simple && (
                     <td className="hide-sm" style={{ fontSize: 12.5 }}>
                       {order.paymentMethod === "efectivo"
@@ -371,12 +375,12 @@ export function MostradorView({
                             : "Mixto"}
                     </td>
                   )}
-                  <td className="m-total">{money(order.total)}</td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );
