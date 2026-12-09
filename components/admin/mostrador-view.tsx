@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { money } from "@/lib/admin/format";
 import { CHANNEL_LABEL, DELIVERY_STATUS_LABEL } from "@/lib/admin/order-labels";
 import { CustomerNameInput, customerSummary, findCustomerByPhone } from "@/components/admin/customer-name-input";
@@ -27,6 +27,8 @@ interface MostradorViewProps {
   newLabel?: string;
   // El Express es solo venta rápida de barra: sin etiquetas de canal ni botones extra.
   simple?: boolean;
+  // Ir a Ventas, donde están todos los pedidos cerrados por día con su contenido.
+  onSeeAllClosed?: () => void;
 }
 
 function formatTime(ts: string) {
@@ -107,12 +109,14 @@ export function MostradorView({
   title = "Mostrador",
   newLabel = "+ Nuevo pedido",
   simple = false,
+  onSeeAllClosed,
 }: MostradorViewProps) {
   const enCurso = openOrders.filter((order) => order.items.length > 0 || order.isDelivery || order.channel === "web");
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [picked, setPicked] = useState<DirectoryCustomer | null>(null);
   const [phone, setPhone] = useState("");
+  const [openClosed, setOpenClosed] = useState<string | null>(null);
   // Cliente ya registrado con ese teléfono (undefined: todavía no se buscó).
   const [phoneKnown, setPhoneKnown] = useState<DirectoryCustomer | null | undefined>(undefined);
   useEffect(() => {
@@ -365,7 +369,14 @@ export function MostradorView({
       </div>
 
       <div className="m-section">
-        <div className="m-section-title">Cerradas (últimas 5)</div>
+        <div className="m-section-title" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <span>Cerradas (últimas 5) · tocá una para ver qué llevó</span>
+          {onSeeAllClosed && (
+            <button type="button" className="btn" style={{ flex: "none", padding: "5px 10px", fontSize: 12 }} onClick={onSeeAllClosed}>
+              Ver todos los cerrados →
+            </button>
+          )}
+        </div>
         <div className="table-scroll">
         <table className="m-table">
           <thead>
@@ -387,7 +398,8 @@ export function MostradorView({
               </tr>
             ) : (
               closedOrders.slice(0, 5).map((order) => (
-                <tr key={order.id} className="m-row-strip cerrada">
+                <Fragment key={order.id}>
+                <tr className="m-row-strip cerrada" style={{ cursor: "pointer" }} onClick={() => setOpenClosed(openClosed === order.id ? null : order.id)}>
                   <td>{simple ? "Mostrador" : <Chips order={order} />}</td>
                   {!simple && (
                     <td>
@@ -411,6 +423,24 @@ export function MostradorView({
                     </td>
                   )}
                 </tr>
+                {openClosed === order.id && (
+                  <tr>
+                    <td colSpan={cols} style={{ background: "#faf9f7", fontSize: 13 }}>
+                      {order.items.map((it) => (
+                        <div key={it.id} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                          <span>
+                            {it.qty} × {it.name}
+                            {it.note && <em style={{ color: "var(--text-dim)" }}> — {it.note}</em>}
+                          </span>
+                          <span>{money(it.price * it.qty)}</span>
+                        </div>
+                      ))}
+                      {order.items.length === 0 && <span style={{ color: "var(--text-faint)" }}>Sin productos.</span>}
+                      {order.notes && <div style={{ color: "var(--text-dim)", marginTop: 4 }}>📝 {order.notes}</div>}
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))
             )}
           </tbody>

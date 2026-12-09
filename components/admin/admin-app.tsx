@@ -26,6 +26,7 @@ import { ComprasView } from "@/components/admin/compras-view";
 import { TableOpenModal } from "@/components/admin/table-open-modal";
 import { MoveTableModal } from "@/components/admin/move-table-modal";
 import { OrderCustomerModal } from "@/components/admin/order-customer-modal";
+import { StaleOrdersModal } from "@/components/admin/stale-orders-modal";
 import { forgetDirectoryCache } from "@/components/admin/customer-name-input";
 import { money, openedSince } from "@/lib/admin/format";
 import { printOrderDocument } from "@/lib/print-client";
@@ -106,6 +107,8 @@ export function AdminApp() {
   const [editingTable, setEditingTable] = useState(false);
   const [movingTable, setMovingTable] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(false);
+  const [showStale, setShowStale] = useState(false);
+  const [staleBusy, setStaleBusy] = useState(false);
   // Se cortó la conexión con la PC de la caja (wifi, PC apagada o MaderoSys cerrado).
   const [offline, setOffline] = useState(false);
   const [convertingDelivery, setConvertingDelivery] = useState(false);
@@ -800,8 +803,8 @@ export function AdminApp() {
               Hay <strong>{staleOrders.length}</strong> pedido{staleOrders.length === 1 ? "" : "s"} abierto
               {staleOrders.length === 1 ? "" : "s"} de días anteriores ({money(staleOrders.reduce((sum, o) => sum + o.total, 0))}).
             </span>
-            <button type="button" className="btn btn-danger" style={{ flex: "none" }} onClick={cancelStaleOrders}>
-              Anular los de días anteriores
+            <button type="button" className="btn" style={{ flex: "none" }} onClick={() => setShowStale(true)}>
+              Ver cuáles son
             </button>
           </div>
         )}
@@ -870,6 +873,7 @@ export function AdminApp() {
               closedOrders={data.closedOrders.filter((o) => !o.tableNumber)}
               onNewOrder={createMostradorOrder}
               onOpenOrder={openExistingOrder}
+              onSeeAllClosed={() => setSection("ventas")}
             />
           )}
 
@@ -958,6 +962,37 @@ export function AdminApp() {
         <div className="toast-wrap">
           <div className="toast">{toastMsg}</div>
         </div>
+      )}
+
+      {showStale && (
+        <StaleOrdersModal
+          orders={staleOrders}
+          busy={staleBusy}
+          onClose={() => setShowStale(false)}
+          onOpen={(o) => {
+            setShowStale(false);
+            setSection(o.tableNumber ? "mesas" : "mostrador");
+            setSelectedOrderId(o.id);
+            setSelectedTableNumber(o.tableNumber ?? null);
+          }}
+          onCancelOne={async (o) => {
+            const label = o.tableNumber ? `la Mesa ${o.tableNumber}` : `el pedido de ${o.customerName ?? "mostrador"}`;
+            if (!window.confirm(`¿Anular ${label} (${money(o.total)})? Se borra sin cobrarse y queda en Auditoría.`)) return;
+            setStaleBusy(true);
+            const state = await safeCall(() => postJson("/api/admin/cancel-order", { orderId: o.id, reason: "Pedido viejo sin cobrar" }));
+            setStaleBusy(false);
+            if (state) {
+              applyState(state);
+              if (selectedOrderId === o.id) closePanel();
+              showToast("Pedido anulado");
+            }
+          }}
+          onCancelAll={async () => {
+            setStaleBusy(true);
+            await cancelStaleOrders();
+            setStaleBusy(false);
+          }}
+        />
       )}
 
       {editingCustomer && currentOrder && (
