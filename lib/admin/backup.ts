@@ -3,8 +3,8 @@
 // (maderosys-AAAA-MM-DD_HHMM.db.gz) en la carpeta "MaderoSys-Copias" del usuario de Windows
 // (o MADERO_COPIAS_DIR). Opcional: MADERO_COPIAS_EXTRA = otra carpeta (pendrive, disco externo o
 // una carpeta sincronizada con Google Drive/OneDrive) donde también se deja cada copia.
-import { createReadStream, createWriteStream } from "node:fs";
-import { copyFile, mkdir, readdir, stat, unlink } from "node:fs/promises";
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { copyFile, mkdir, readdir, stat, unlink, writeFile } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import os from "node:os";
@@ -111,6 +111,79 @@ export interface BackupStatus {
   lastAt: number | null;
   lastError: string | null;
   extraError: string | null;
+  // Segunda copia fuera de la PC (pendrive, Google Drive, OneDrive) y cuándo salió bien por última vez.
+  extraDir?: string | null;
+  extraLastAt?: number | null;
+}
+
+// ---------- Segunda copia fuera de la PC ----------
+// La carpeta se elige desde el panel (Configuración → Copias de seguridad) y se guarda en la
+// base de la PC (clave backup_extra_dir; no viaja a la nube). Si no hay, se usa MADERO_COPIAS_EXTRA.
+const EXTRA_KEY = "backup_extra_dir";
+
+export async function getExtraDir(db: Db): Promise<string | null> {
+  try {
+    const { rows } = await db.query<{ value: string | null }>("select value from gestion_meta where key = $1", [EXTRA_KEY]);
+    const saved = rows[0]?.value?.trim();
+    if (saved) return saved;
+  } catch {
+    // sin tabla todavía
+  }
+  return process.env.MADERO_COPIAS_EXTRA?.trim() || null;
+}
+
+// Guarda la carpeta extra después de probar que se puede escribir ahí (vacía = sin copia extra).
+export async function setExtraDir(db: Db, raw: string | null): Promise<string | null> {
+  const dir = raw?.trim() || null;
+  if (dir) {
+    if (!path.isAbsolute(dir)) throw new Error("Escribí la carpeta completa, por ejemplo E:\\MaderoSys-Copias");
+    try {
+      await mkdir(dir, { recursive: true });
+      const probe = path.join(dir, ".maderosys-prueba");
+      await writeFile(probe, "ok");
+      await unlink(probe);
+    } catch (error) {
+      throw new Error(`No se puede guardar en esa carpeta (${error instanceof Error ? error.message : String(error)}). ¿Está conectado el pendrive?`);
+    }
+  }
+  await db.query(
+    "insert into gestion_meta (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value",
+    [EXTRA_KEY, dir ?? ""]
+  );
+  return dir;
+}
+
+// Lugares fuera del disco de la PC que se pueden ofrecer: Google Drive, OneDrive y pendrives o
+// discos externos (letras de unidad que existen, salvo C:). Solo en Windows.
+export function suggestExtraDirs(): { label: string; path: string }[] {
+  if (process.platform !== "win32") return [];
+  const out: { label: string; path: string }[] = [];
+  const add = (label: string, base: string) => {
+    if (existsSync(base)) out.push({ label, path: path.join(base, "MaderoSys-Copias") });
+  };
+  for (const letter of "DEFGHIJKLMNOPQRSTUVWXYZ") {
+    const root = `${letter}:\\`;
+    if (!existsSync(root)) continue;
+    if (existsSync(`${letter}:\\Mi unidad`)) add("Google Drive", `${letter}:\\Mi unidad`);
+    else if (existsSync(`${letter}:\\My Drive`)) add("Google Drive", `${letter}:\\My Drive`);
+    else add(`Unidad ${letter}: (pendrive o disco)`, root);
+  }
+  if (process.env.OneDrive) add("OneDrive", process.env.OneDrive);
+  return out;
+}
+
+// Copia manual ("Hacer copia ahora") con la misma carpeta extra que usa la automática.
+export async function backupNow(db: Db): Promise<BackupResult | null> {
+  const result = await backupLocalDb(db, { extraDir: await getExtraDir(db) });
+  const status = globalForBackup.__backupStatus;
+  if (status && result) {
+    status.lastAt = Date.now();
+    status.lastError = null;
+    status.extraError = result.extraError;
+    status.extraDir = await getExtraDir(db);
+    if (result.extra) status.extraLastAt = Date.now();
+  }
+  return result;
 }
 
 const globalForBackup = globalThis as unknown as { __backupStatus?: BackupStatus; __backupStarted?: boolean };
@@ -132,10 +205,14 @@ export function startBackupLoop(getDb: () => Promise<Db>) {
       const last = await latestBackupAt(status.dir);
       status.lastAt = last;
       if (!last || Date.now() - last >= everyMs) {
-        const result = await backupLocalDb(await getDb());
+        const db = await getDb();
+        const extraDir = await getExtraDir(db);
+        status.extraDir = extraDir;
+        const result = await backupLocalDb(db, { extraDir });
         if (result) {
           status.lastAt = Date.now();
           status.extraError = result.extraError;
+          if (result.extra) status.extraLastAt = Date.now();
         }
       }
       status.lastError = null;

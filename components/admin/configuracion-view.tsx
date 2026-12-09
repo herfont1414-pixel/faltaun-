@@ -5,6 +5,7 @@ import { Lock, Printer, Truck, UserCog } from "lucide-react";
 import type { AfipConfig, BusinessConfig } from "@/lib/admin/types";
 import type { Section } from "@/lib/admin/client-types";
 import { MenuSpecialCard } from "@/components/admin/menu-special-card";
+import { BackupCard } from "@/components/admin/backup-card";
 
 interface ConfiguracionViewProps {
   onGoTo: (section: Section) => void;
@@ -191,6 +192,8 @@ export function ConfiguracionView({ onGoTo }: ConfiguracionViewProps) {
       </div>
 
       <MenuSpecialCard />
+
+      <BackupCard />
 
       <div className="m-section">
         <div className="m-section-title">Facturación (AFIP)</div>
