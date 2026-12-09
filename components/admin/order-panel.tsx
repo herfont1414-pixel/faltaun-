@@ -407,7 +407,7 @@ export function OrderPanel({
               order.items.map((item) => {
                 const isEditingNote = editingItemId === item.id;
                 return (
-                  <div key={item.id} className="ticket-item-wrap">
+                  <div key={item.id} className={`ticket-item-wrap ${item.parentId ? "is-extra" : ""}`}>
                     <div className="ticket-item">
                       <div className="qty-ctrl">
                         <button type="button" onClick={() => onChangeQty(item.id, -1)}>
@@ -419,6 +419,7 @@ export function OrderPanel({
                         </button>
                       </div>
                       <div className="ti-name">
+                        {item.parentId && <span className="ti-extra-mark">↳ </span>}
                         {item.name}
                         {item.sentToKitchen && <span style={{ color: "var(--text-faint)" }}> · enviado</span>}
                         {item.note && !isEditingNote && <div className="ti-note">{item.note}</div>}

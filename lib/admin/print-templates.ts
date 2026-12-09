@@ -58,8 +58,9 @@ function baseStyles(config: PrintConfig) {
 
 // Modo ahorro de papel: junta las líneas del mismo producto CON la misma aclaración
 // (una burger "sin tomate" nunca se mezcla con una normal).
-function groupForPrint<T extends { name: string; qty: number; note?: string | null }>(items: T[], paperSaving: boolean): T[] {
-  if (!paperSaving) return items;
+function groupForPrint<T extends { name: string; qty: number; note?: string | null; extra?: boolean }>(items: T[], paperSaving: boolean): T[] {
+  // Con extras pegados a un producto no se junta nada: el orden "producto + su extra" importa más.
+  if (!paperSaving || items.some((it) => it.extra)) return items;
   const order: string[] = [];
   const map = new Map<string, T>();
   for (const item of items) {
@@ -113,7 +114,7 @@ export interface ComandaPrintData {
   notes: string | null;
   // Comanda de lo agregado a un pedido que ya había salido antes: lleva el rótulo AGREGADO.
   addition?: boolean;
-  areas: { name: string; items: { name: string; qty: number; note: string | null }[] }[];
+  areas: { name: string; items: { name: string; qty: number; note: string | null; extra?: boolean; extraOf?: string | null }[] }[];
 }
 
 // Arma los datos de impresión de la comanda a partir de lo que devuelve
@@ -136,7 +137,7 @@ export function toComandaPrintData(order: PrintableOrder): ComandaPrintData {
       name,
       items: order.items
         .filter((it) => it.area === name)
-        .map((it) => ({ name: it.name, qty: it.qty, note: it.note })),
+        .map((it) => ({ name: it.name, qty: it.qty, note: it.note, extra: it.extra, extraOf: it.extraOf })),
     })),
   };
 }
@@ -180,8 +181,8 @@ export function renderComandaHtml(data: ComandaPrintData, config: PrintConfig): 
           ${items
             .map(
               (item) => `
-            <div style="font-size:${big}px;font-weight:800;line-height:1.15;margin-top:8px;page-break-inside:avoid">
-              ${item.qty} ${escapeHtml(item.name.toUpperCase())}
+            <div style="font-size:${big}px;font-weight:800;line-height:1.15;margin-top:${item.extra ? 2 : 8}px;${item.extra ? "margin-left:18px;" : ""}page-break-inside:avoid">
+              ${item.extra ? "+ " : ""}${item.qty} ${escapeHtml(item.name.toUpperCase())}${item.extraOf ? ` <span style="font-size:${noteSize}px">(para ${escapeHtml(item.extraOf.toUpperCase())})</span>` : ""}
             </div>
             ${item.note ? `<div style="font-size:${noteSize}px;font-weight:700;margin:2px 0 0 14px">&gt; ${escapeHtml(item.note)}</div>` : ""}`
             )

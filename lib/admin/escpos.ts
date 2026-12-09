@@ -153,7 +153,10 @@ export function renderComandaEscPos(data: ComandaPrintData, config: PrintConfig)
     b.bold(true).line(area.name.toUpperCase()).bold(false);
     for (const item of groupItems(area.items, config.paperSavingMode)) {
       b.size(small ? 1 : 2, 2);
-      for (const l of wrapWords(`${item.qty} ${item.name.toUpperCase()}`, itemWidth, "  ")) b.line(l);
+      const text = item.extra
+        ? `+ ${item.qty} ${item.name.toUpperCase()}${item.extraOf ? ` (PARA ${item.extraOf.toUpperCase()})` : ""}`
+        : `${item.qty} ${item.name.toUpperCase()}`;
+      for (const l of wrapWords(text, item.extra ? itemWidth - 1 : itemWidth, "  ")) b.line(item.extra ? ` ${l}` : l);
       b.size(1, 2);
       if (item.note) for (const l of wrapWords(`> ${item.note}`, width - 2, "  ")) b.line(`  ${l}`);
       b.size(1, 1);
@@ -174,8 +177,9 @@ export function renderComandaEscPos(data: ComandaPrintData, config: PrintConfig)
 
 // Mismo criterio que la versión HTML: en modo ahorro se juntan líneas iguales (mismo
 // producto y misma aclaración), nunca una con aclaración y otra sin.
-function groupItems<T extends { name: string; qty: number; note: string | null }>(items: T[], paperSaving: boolean): T[] {
-  if (!paperSaving) return items;
+function groupItems<T extends { name: string; qty: number; note: string | null; extra?: boolean }>(items: T[], paperSaving: boolean): T[] {
+  // Con extras pegados a un producto no se junta nada: el orden "producto + su extra" importa más.
+  if (!paperSaving || items.some((it) => it.extra)) return items;
   const map = new Map<string, T>();
   for (const item of items) {
     const key = `${item.name}\u0000${item.note ?? ""}`;

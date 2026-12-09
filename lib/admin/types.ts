@@ -15,6 +15,8 @@ export interface OrderItem {
   // Unidades de esta línea que ya salieron en una comanda (el próximo envío imprime el resto).
   comandaPrintedQty: number;
   note: string | null;
+  // Extra pegado a otra línea del pedido (doble carne de una burger): id de esa línea.
+  parentId?: string | null;
 }
 
 export type DeliveryStatus = "preparando" | "en_camino" | "entregado";

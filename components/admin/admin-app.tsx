@@ -34,6 +34,7 @@ import { playBeep } from "@/lib/admin/beep";
 import { changeCents, fromCents, toCents } from "@/lib/admin/payments";
 import type { NewOrderInput } from "@/components/admin/mostrador-view";
 import { orderTitle } from "@/lib/admin/order-labels";
+import { isExtraProduct } from "@/lib/extras";
 import type { AdminStateResponse, Section } from "@/lib/admin/client-types";
 import type { Catalog, Order, OrderPayment, TableRow, Zone } from "@/lib/admin/types";
 
@@ -378,7 +379,9 @@ export function AdminApp() {
     const product = Object.values(data.catalog).flat().find((p) => p.id === productId);
     if (product) {
       patchOrderLocally(orderId, (o) => {
-        const line = o.items.find((it) => it.name === product.name);
+        // Un extra (doble carne…) va pegado al último producto cargado: en pantalla se agrega
+        // al final y el servidor lo ubica debajo de su producto.
+        const line = isExtraProduct(product.name) ? undefined : o.items.find((it) => it.name === product.name && !it.parentId);
         const items = line
           ? o.items.map((it) => (it === line ? { ...it, qty: it.qty + 1 } : it))
           : [
