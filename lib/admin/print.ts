@@ -163,13 +163,17 @@ export async function getPrintableTicket(orderId: string): Promise<PrintableTick
     `select id, product_name, price, qty, note, parent_item_id from gestion_order_items where order_id = $1 order by coalesce(added_seq, 0), id`,
     [orderId]
   );
-  const items = nestExtras(itemRows.map((r) => ({ ...r, id: String(r.id), parentId: r.parent_item_id ? String(r.parent_item_id) : null }))).map((r) => ({
-    // Los extras van debajo de su producto, con "+".
-    name: r.parentId ? `+ ${r.product_name}` : r.product_name,
-    qty: r.qty,
-    price: toNumber(r.price),
-    note: r.note ?? null,
-  }));
+  // El ticket (la cuenta del cliente) lleva solo qué se pidió y su precio: las aclaraciones de
+  // cada plato ("sin tomate", "con huevo"…) son para la cocina y salen solo en la comanda. Las
+  // líneas iguales (mismo producto y precio) se juntan; los extras van debajo de su producto.
+  const items: { name: string; qty: number; price: number; note: string | null }[] = [];
+  for (const r of nestExtras(itemRows.map((r) => ({ ...r, id: String(r.id), parentId: r.parent_item_id ? String(r.parent_item_id) : null })))) {
+    const name = r.parentId ? `+ ${r.product_name}` : r.product_name;
+    const price = toNumber(r.price);
+    const same = r.parentId ? undefined : items.find((it) => it.name === name && it.price === price);
+    if (same) same.qty += Number(r.qty);
+    else items.push({ name, qty: Number(r.qty), price, note: null });
+  }
   const shippingCost = toNumber(order.shipping_cost ?? 0);
   const itemsTotal = items.reduce((sum, it) => sum + it.price * it.qty, 0);
   const liveTotal = itemsTotal + (order.is_delivery ? shippingCost : 0);
