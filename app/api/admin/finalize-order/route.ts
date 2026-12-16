@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { ok } from "@/lib/admin/api-helpers";
 import { finalizeOrder } from "@/lib/admin/store";
 import { getPool } from "@/lib/admin/db";
-import { addStamp, recoverClosedOrderStamp, resolveLoyaltyPhone } from "@/lib/admin/loyalty";
+import { addStamp, recordPurchase, recoverClosedOrderStamp, resolveLoyaltyPhone } from "@/lib/admin/loyalty";
 import type { StampResult } from "@/lib/admin/loyalty";
 import { recordAudit } from "@/lib/admin/auth";
 import type { OrderPayment } from "@/lib/admin/types";
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
       // Reintento después de un cobro que sí se registró pero cuyo sello falló (ver más abajo):
       // solo completa el sello pendiente, sin cobrar ni auditar otra vez. Si el pedido ya tiene
       // su sello, o no se cerró hace poco, se devuelve el error original ("ya fue cerrado").
-      if (stampPhone && error instanceof Error && error.message === "El pedido ya fue cerrado") {
+      if (web[0] && stampPhone && error instanceof Error && error.message === "El pedido ya fue cerrado") {
         const recovered = await recoverClosedOrderStamp(orderId, stampPhone, actor.id);
         if (recovered) return { total: recovered.total, origin: recovered.origin, payments: [], loyalty: recovered.stamp };
       }
@@ -56,7 +56,16 @@ export async function POST(request: NextRequest) {
       const { rows: acc } = await getPool().query("select 1 as found from gestion_loyalty_accounts where phone = $1", [existing]);
       if (!acc[0]) stampName = orderName.slice(0, 60);
     }
-    if (stampPhone) {
+    // Los sellos son solo para los pedidos del menú online. Una compra en el local con el
+    // teléfono del cliente lo registra (o le suma la compra) pero no le da sello.
+    if (stampPhone && !web[0]) {
+      try {
+        await recordPurchase(stampPhone, orderId, { orderTotal: result.total, origin: result.origin, name: stampName, userId: actor.id });
+      } catch (error) {
+        // El cobro ya está hecho: si falla solo el registro del cliente, no se frena la venta.
+        console.error("No se pudo registrar la compra del cliente", error);
+      }
+    } else if (stampPhone) {
       try {
         const account = await addStamp(stampPhone, stampKey, {
           orderTotal: result.total,

@@ -280,6 +280,51 @@ export async function awardStampInTx(
   return { awarded: true, phone, stamps: newStamps };
 }
 
+// Compra en el local (mostrador, mesa, WhatsApp) con el teléfono del cliente: queda registrado
+// como cliente con esa compra (nombre, cantidad de compras, lo gastado) pero SIN sello: los
+// sellos son solo para los pedidos del menú online. Idempotente por pedido (no suma dos veces).
+// Se anota como transacción 'purchase' de 0 sellos, con el día, así cuenta como "compró hoy"
+// para poder canjear un premio.
+export async function recordPurchase(
+  rawPhone: string,
+  orderId: string,
+  options: StampOptions = {}
+): Promise<{ phone: string; recorded: boolean }> {
+  const pool = getPool();
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const phone = await resolveLoyaltyPhone(client, rawPhone);
+    const { rows: inserted } = await client.query<{ id: number }>(
+      `insert into gestion_loyalty_transactions (phone, order_id, type, stamps, amount, stamp_day, user_id)
+       values ($1, $2, 'purchase', 0, $3, $4, $5)
+       on conflict do nothing
+       returning id`,
+      [phone, orderId, options.orderTotal ?? 0, businessDayKey(options.now), options.userId ?? null]
+    );
+    if (inserted[0]) {
+      await client.query(
+        `insert into gestion_loyalty_accounts (phone, stamps, name, order_count, total_spent, origin, updated_at)
+         values ($1, 0, $2, 1, $3, $4, now())
+         on conflict (phone) do update set
+           name = coalesce(excluded.name, gestion_loyalty_accounts.name),
+           order_count = gestion_loyalty_accounts.order_count + 1,
+           total_spent = gestion_loyalty_accounts.total_spent + excluded.total_spent,
+           origin = coalesce(gestion_loyalty_accounts.origin, excluded.origin),
+           updated_at = excluded.updated_at`,
+        [phone, options.name ?? null, options.orderTotal ?? 0, options.origin ?? null]
+      );
+    }
+    await client.query("commit");
+    return { phone, recorded: !!inserted[0] };
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function addStamp(
   phone: string,
   orderId: string,
@@ -480,7 +525,7 @@ export async function redeemGrant(input: RedeemInput): Promise<LoyaltyGrant> {
     // (tiene el sello de hoy). Así no alcanza con decir un número ajeno en el mostrador.
     const { rows: boughtToday } = await client.query(
       `select 1 as found from gestion_loyalty_transactions
-       where phone = $1 and type = 'stamp' and stamp_day = $2 limit 1`,
+       where phone = $1 and type in ('stamp', 'purchase') and stamp_day = $2 limit 1`,
       [grant.phone, businessDayKey(input.now)]
     );
     // También vale un pedido de hoy todavía sin cobrar con su teléfono (lo retira más tarde) o

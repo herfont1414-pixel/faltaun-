@@ -70,6 +70,12 @@ async function webOrder(phone: string) {
   });
   return web.id as string;
 }
+// Pedido del menú online ya aceptado: el que se cobra en el panel y suma sello (los del local no).
+async function webPanelOrder(phone: string) {
+  const webId = await webOrder(phone);
+  const { orderId } = await respondWebOrder(webId, "confirmado", 20);
+  return { webId, id: orderId as string, total: product.price };
+}
 const orderStatus = async (id: string) => (await getPool().query("select status from gestion_orders where id = $1", [id])).rows[0]?.status;
 const paymentsCount = async (id: string) =>
   Number((await getPool().query("select count(*) as n from gestion_order_payments where order_id = $1", [id])).rows[0].n);
@@ -170,7 +176,7 @@ describe("3 · reintentos y doble procesamiento no duplican sellos ni premios", 
 
   it("cobro del panel repetido (reintento / doble clic): un solo cobro y un solo sello; el segundo recibe 'ya fue cerrado'", async () => {
     const phone = "5493000700005";
-    const o = await counterOrder();
+    const o = await webPanelOrder(phone);
     const first = await finalize(o.id, o.total, phone);
     expect(first.status).toBe(200);
     const second = await finalize(o.id, o.total, phone);
@@ -182,7 +188,7 @@ describe("3 · reintentos y doble procesamiento no duplican sellos ni premios", 
 
   it("cobros simultáneos del mismo pedido: se cobra una vez y se suma un sello", async () => {
     const phone = "5493000700006";
-    const o = await counterOrder();
+    const o = await webPanelOrder(phone);
     const results = await Promise.all([1, 2, 3, 4].map(() => finalize(o.id, o.total, phone)));
     expect(results.filter((r) => r.status === 200)).toHaveLength(1);
     expect((await getLoyalty(phone)).stamps).toBe(1);
@@ -192,8 +198,8 @@ describe("3 · reintentos y doble procesamiento no duplican sellos ni premios", 
   it("tope diario: dos cobros el mismo día con el mismo teléfono cobran los dos, pero solo el primero suma sello", async () => {
     const phone = "5493000700007";
     await legacyAccount(phone, 3);
-    const a = await counterOrder();
-    const b = await counterOrder();
+    const a = await webPanelOrder(phone);
+    const b = await webPanelOrder(phone);
     const first = await finalize(a.id, a.total, phone);
     const second = await finalize(b.id, b.total, phone);
     expect(first.status).toBe(200);
@@ -203,7 +209,7 @@ describe("3 · reintentos y doble procesamiento no duplican sellos ni premios", 
     expect(await orderStatus(b.id)).toBe("cerrada");
     expect(await paymentsCount(b.id)).toBe(1);
     expect((await getLoyalty(phone)).stamps).toBe(4);
-    expect(await stampTx(b.id)).toBe(0);
+    expect(await stampTx(b.webId)).toBe(0);
 
     // Un reintento del segundo cobro (pasados unos segundos) NO se toma por recuperación:
     // no había sello pendiente (fue el tope), así que es "ya fue cerrado" y no reimprime.
@@ -214,16 +220,16 @@ describe("3 · reintentos y doble procesamiento no duplican sellos ni premios", 
   });
 
   it("el cobro registra qué usuario dio el sello", async () => {
-    const o = await counterOrder();
+    const o = await webPanelOrder("5493000700011");
     await finalize(o.id, o.total, "5493000700011");
-    const { rows } = await getPool().query("select user_id from gestion_loyalty_transactions where order_id = $1", [o.id]);
+    const { rows } = await getPool().query("select user_id from gestion_loyalty_transactions where order_id = $1", [o.webId]);
     expect(Number(rows[0].user_id)).toBe(adminId);
   });
 
   it("si el cobro se registra pero falla el sello: se avisa, el cobro NO se repite y reintentar completa solo el sello (y el premio)", async () => {
     const phone = "5493000700008";
     await legacyAccount(phone, 4);
-    const o = await counterOrder();
+    const o = await webPanelOrder(phone);
     await breakGrants();
     const first = await finalize(o.id, o.total, phone);
     expect(first.status).toBe(400);
@@ -231,14 +237,14 @@ describe("3 · reintentos y doble procesamiento no duplican sellos ni premios", 
     // El cobro quedó hecho una sola vez; el sello no.
     expect(await orderStatus(o.id)).toBe("cerrada");
     expect(await paymentsCount(o.id)).toBe(1);
-    expect(await stampTx(o.id)).toBe(0);
+    expect(await stampTx(o.webId)).toBe(0);
     await fixGrants();
 
     // Un reintento inmediato (doble clic) NO se toma por recuperación: sigue el error normal.
     const tooSoon = await finalize(o.id, o.total, phone);
     expect(tooSoon.status).toBe(400);
     expect(tooSoon.body.error).toMatch(/ya fue cerrado/);
-    expect(await stampTx(o.id)).toBe(0);
+    expect(await stampTx(o.webId)).toBe(0);
 
     await ageOrder(o.id, 10_000); // pasan unos segundos: el reintento humano
     const retry = await finalize(o.id, o.total, phone); // "tocar cobrar de nuevo"
@@ -253,6 +259,23 @@ describe("3 · reintentos y doble procesamiento no duplican sellos ni premios", 
     expect(again.body.error).toMatch(/ya fue cerrado/);
     expect((await getLoyalty(phone)).stamps).toBe(5);
     expect(await grantsOf(phone)).toEqual(["papas@5:disponible"]);
+  });
+
+  it("compra en el local con el teléfono del cliente: lo registra con la compra, pero SIN sello (los sellos son solo online)", async () => {
+    const phone = "5493000700012";
+    await legacyAccount(phone, 4);
+    const o = await counterOrder();
+    const cobro = await finalize(o.id, o.total, phone);
+    expect(cobro.status).toBe(200);
+    expect(cobro.body.result.loyalty).toBeNull();
+    expect((await getLoyalty(phone)).stamps).toBe(4);
+    expect(await grantsOf(phone)).toEqual([]);
+    const acc = (await accounts()).find((a) => a.phone === phone)!;
+    expect(acc.order_count).toBe(5);
+    // Repetir el cobro no suma la compra dos veces.
+    await ageOrder(o.id, 10_000);
+    expect((await finalize(o.id, o.total, phone)).status).toBe(400);
+    expect((await accounts()).find((a) => a.phone === phone)!.order_count).toBe(5);
   });
 
   it("la recuperación no sirve para sumar sellos a pedidos viejos ni sin teléfono", async () => {
