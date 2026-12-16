@@ -233,8 +233,8 @@ export function renderTicketEscPos(data: TicketPrintData, config: PrintConfig): 
     b.align("center").line("Sin productos").align("left");
   } else {
     for (const item of data.items) {
+      // Sin aclaraciones: esas van solo en la comanda de cocina.
       b.line(row(`${item.qty}x ${item.name}`, money(item.price * item.qty), width));
-      if (item.note) b.line(`  - ${item.note}`);
     }
   }
 

@@ -243,8 +243,7 @@ export function renderTicketHtml(data: TicketPrintData, config: PrintConfig): st
       <div class="row body-text">
         <span>${item.qty}x ${escapeHtml(item.name)}</span>
         <span>${money(item.price * item.qty)}</span>
-      </div>
-      ${item.note ? `<div class="item-note">- ${escapeHtml(item.note)}</div>` : ""}`
+      </div>`
     )
     .join("");
 

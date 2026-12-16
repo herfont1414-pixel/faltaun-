@@ -96,7 +96,7 @@ export function LoyaltyBanner() {
 
           <span className="relative mt-3 flex items-end justify-between gap-3">
             <span className="text-[13px] leading-snug text-white/95">
-              Sumá un sello por cada pedido y
+              Sumá un sello por cada pedido online y
               <br />
               <strong className="font-semibold text-white">ganá papas y hamburguesas gratis 🍟🍔</strong>
             </span>
@@ -135,8 +135,8 @@ export function LoyaltyBanner() {
             </div>
 
             <p className="mt-4 text-sm leading-relaxed text-stone-400">
-              Sumás <strong className="text-stone-200">1 sello</strong> por cada compra (uno por día): los pedidos
-              de este menú y también en el local, dando tu WhatsApp. Con los sellos ganás premios para canjear en el local:
+              Sumás <strong className="text-stone-200">1 sello</strong> por cada pedido que hacés en este menú online (uno
+              por día). Con los sellos ganás premios para canjear en el local:
             </p>
             {rules.length > 0 && (
               <ul className="mt-2 space-y-1 text-sm text-stone-300">

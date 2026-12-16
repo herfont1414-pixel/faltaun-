@@ -216,7 +216,7 @@ function SlideView({ slide, data }: { slide: Slide; data: TvData }) {
               </Elite>
             ))}
           </div>
-          <Elite size="1.6vw" color="#d6b480">Un sello por compra · Dejá tu WhatsApp al pagar o pedí online</Elite>
+          <Elite size="1.6vw" color="#d6b480">Un sello por cada pedido del menú online · Escaneá y pedí</Elite>
         </div>
         <div className="flex flex-col items-center gap-[1.4vw]">
           <div

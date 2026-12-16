@@ -419,7 +419,7 @@ export function PaymentPicker({ total, onCancel, onConfirm, onPartial, hint, alr
             <input
               value={loyaltyPhone}
               onChange={(e) => setLoyaltyPhone(e.target.value)}
-              placeholder="📱 Teléfono del cliente (registra la compra y suma sello) — opcional"
+              placeholder="📱 Teléfono del cliente (lo registra con esta compra) — opcional"
               inputMode="tel"
               aria-label="Teléfono del cliente"
               style={{
