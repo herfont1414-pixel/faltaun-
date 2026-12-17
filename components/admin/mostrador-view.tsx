@@ -29,6 +29,8 @@ interface MostradorViewProps {
   simple?: boolean;
   // Ir a Ventas, donde están todos los pedidos cerrados por día con su contenido.
   onSeeAllClosed?: () => void;
+  // Pedido abierto en el panel de la derecha (se resalta en la lista).
+  selectedId?: string | null;
 }
 
 function formatTime(ts: string) {
@@ -110,6 +112,7 @@ export function MostradorView({
   newLabel = "+ Nuevo pedido",
   simple = false,
   onSeeAllClosed,
+  selectedId = null,
 }: MostradorViewProps) {
   const enCurso = openOrders.filter((order) => order.items.length > 0 || order.isDelivery || order.channel === "web");
   const [showForm, setShowForm] = useState(false);
@@ -177,7 +180,9 @@ export function MostradorView({
   return (
     <div className="mostrador orders-view">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, gap: 10, flexWrap: "wrap" }}>
-        <h1>{title}</h1>
+        <p className="m-lead">
+          {simple ? "Ventas rápidas de barra" : `${title}: ventas para llevar, retiro, WhatsApp y web`}
+        </p>
         {simple ? (
           <button
             type="button"
@@ -308,7 +313,9 @@ export function MostradorView({
       )}
 
       <div className="m-section">
-        <div className="m-section-title">En curso</div>
+        <div className="m-section-title">
+          En curso <span className="m-count">{enCurso.length}</span>
+        </div>
         <div className="table-scroll">
         <table className="m-table">
           <thead>
@@ -332,7 +339,7 @@ export function MostradorView({
               enCurso.map((order) => (
                 <tr
                   key={order.id}
-                  className="m-row-strip encurso"
+                  className={`m-row-strip encurso ${order.id === selectedId ? "selected" : ""}`}
                   style={{ cursor: "pointer" }}
                   onClick={() => onOpenOrder(order.id)}
                 >

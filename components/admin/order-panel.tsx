@@ -2,7 +2,7 @@
 
 import { osmLink } from "@/lib/geo";
 import { useEffect, useRef, useState } from "react";
-import { X, Printer, Pencil, ChevronDown, ArrowLeftRight } from "lucide-react";
+import { X, Printer, Pencil, ChevronDown, ArrowLeftRight, Flame, ReceiptText } from "lucide-react";
 import { openedSince } from "@/lib/admin/format";
 import { money } from "@/lib/admin/format";
 import { PaymentPicker } from "@/components/admin/payment-picker";
@@ -244,19 +244,19 @@ export function OrderPanel({
             {tableNumber && onEditTable && (
               <button type="button" className="op-edit" onClick={onEditTable} title="Editar personas, cliente y mozo">
                 <Pencil className="h-3.5 w-3.5" />
-                Editar
+                <span className="op-edit-label">Editar</span>
               </button>
             )}
             {!tableNumber && onEditCustomer && (
               <button type="button" className="op-edit" onClick={onEditCustomer} title="Cambiar nombre, teléfono o dirección">
                 <Pencil className="h-3.5 w-3.5" />
-                Editar
+                <span className="op-edit-label">Editar</span>
               </button>
             )}
             {tableNumber && onMoveTable && (
               <button type="button" className="op-edit" onClick={onMoveTable} title="Cambiar de mesa o juntar con otra">
                 <ArrowLeftRight className="h-3.5 w-3.5" />
-                Mover
+                <span className="op-edit-label">Mover</span>
               </button>
             )}
             <button type="button" className="op-close" onClick={onClose}>
@@ -419,8 +419,8 @@ export function OrderPanel({
                         </button>
                       </div>
                       <div className="ti-name">
-                        {item.parentId && <span className="ti-extra-mark">↳ </span>}
-                        {item.name}
+                        {item.parentId && <span className="ti-extra-mark">+ </span>}
+                        {item.parentId ? item.name.replace(/[()]/g, "").trim() : item.name}
                         {item.sentToKitchen && <span style={{ color: "var(--text-faint)" }}> · enviado</span>}
                         {item.note && !isEditingNote && <div className="ti-note">{item.note}</div>}
                       </div>
@@ -502,16 +502,18 @@ export function OrderPanel({
           ) : (
             <div className="op-footer">
               <div className="footer-actions">
-                <button type="button" className="btn" onClick={onSendKitchen}>
-                  Enviar a cocina
+                <button type="button" className="btn btn-cocina" onClick={onSendKitchen} title="Enviar a cocina">
+                  <Flame />
+                  Cocina
                 </button>
-                <button type="button" className="btn btn-icon" onClick={onPrintTicket}>
-                  <Printer className="h-4 w-4" />
+                <button type="button" className="btn btn-icon" onClick={onPrintTicket} title="Imprimir">
+                  <Printer />
                   Imprimir
                 </button>
                 {tableNumber && (
-                  <button type="button" className="btn" onClick={onRequestBill}>
-                    Pedir cuenta
+                  <button type="button" className="btn" onClick={onRequestBill} title="Pedir cuenta">
+                    <ReceiptText />
+                    Cuenta
                   </button>
                 )}
               </div>

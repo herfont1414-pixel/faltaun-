@@ -28,7 +28,7 @@ import { MoveTableModal } from "@/components/admin/move-table-modal";
 import { OrderCustomerModal } from "@/components/admin/order-customer-modal";
 import { StaleOrdersModal } from "@/components/admin/stale-orders-modal";
 import { forgetDirectoryCache } from "@/components/admin/customer-name-input";
-import { money, openedSince } from "@/lib/admin/format";
+import { elapsedShort, money } from "@/lib/admin/format";
 import { printOrderDocument } from "@/lib/print-client";
 import { playBeep } from "@/lib/admin/beep";
 import { changeCents, fromCents, toCents } from "@/lib/admin/payments";
@@ -782,23 +782,28 @@ export function AdminApp() {
       />
 
       <div className="admin-main">
-        <AdminHeader section={section} onOpenMenu={() => setSidebarOpen(true)} />
-
-        {section === "mesas" && (
-          <div className="zone-row">
-            <div className="zones">
-              <div className={`zone-tab ${zone === "salon" ? "active" : ""}`} onClick={() => setZone("salon")}>
-                Salón
+        <AdminHeader
+          section={section}
+          onOpenMenu={() => setSidebarOpen(true)}
+          center={
+            section === "mesas" ? (
+              <div className="seg" role="tablist" aria-label="Zona">
+                {(["salon", "terraza"] as const).map((z) => (
+                  <button
+                    key={z}
+                    type="button"
+                    role="tab"
+                    aria-selected={zone === z}
+                    className={`seg-btn ${zone === z ? "active" : ""}`}
+                    onClick={() => setZone(z)}
+                  >
+                    {z === "salon" ? "Salón" : "Terraza"}
+                  </button>
+                ))}
               </div>
-              <div
-                className={`zone-tab ${zone === "terraza" ? "active" : ""}`}
-                onClick={() => setZone("terraza")}
-              >
-                Terraza
-              </div>
-            </div>
-          </div>
-        )}
+            ) : null
+          }
+        />
 
         {canCancel && staleOrders.length > 0 && ["inicio", "mesas", "mostrador", "delivery", "express"].includes(section) && (
           <div className="stale-banner">
@@ -821,33 +826,45 @@ export function AdminApp() {
         <div className="main-wrap">
           {section === "mesas" ? (
             <div className="floor">
+              <div className="mesas-legend">
+                <span>
+                  <i style={{ background: "var(--green-dark)" }} />
+                  Libres {visibleTables.filter((t) => t.status === "libre").length}
+                </span>
+                <span>
+                  <i style={{ background: "var(--accent)" }} />
+                  Ocupadas {visibleTables.filter((t) => t.status === "ocupada").length}
+                </span>
+                <span>
+                  <i style={{ background: "var(--amber)" }} />
+                  Pidieron cuenta {visibleTables.filter((t) => t.status === "atencion" || t.status === "cobrando").length}
+                </span>
+              </div>
               <div className="mesas-grid">
                 {visibleTables.map((table) => {
                   const order = table.orderId
                     ? data.openOrders.find((o) => o.id === table.orderId)
                     : null;
+                  const who =
+                    order?.customerName ||
+                    [order?.partySize ? `${order.partySize} pers.` : "", order?.waiter ?? ""].filter(Boolean).join(" · ");
                   return (
                     <div
                       key={table.number}
-                      className={`mesa-tile ${table.status}`}
+                      className={`mesa-tile ${table.status} ${
+                        currentOrder && table.orderId === currentOrder.id ? "selected" : ""
+                      }`}
                       onClick={() => openTable(table)}
                     >
                       <span className="mesa-num">{table.number}</span>
                       <span className="mesa-label">{MESA_STATUS_LABEL[table.status]}</span>
-                      {order && order.total > 0 && <span className="mesa-badge">{money(order.total)}</span>}
                       {order && (
-                        <span className="mesa-info">
-                          {order.customerName && <span className="mesa-info-name">{order.customerName}</span>}
-                          {(order.partySize || order.waiter) && (
-                            <span>
-                              {order.partySize ? `👥 ${order.partySize}` : ""}
-                              {order.partySize && order.waiter ? " · " : ""}
-                              {order.waiter ?? ""}
-                            </span>
-                          )}
-                          <span>🕒 {openedSince(order.openedAt)}</span>
+                        <span className="mesa-detail">
+                          {order.total > 0 ? `${money(order.total)} · ` : ""}
+                          {elapsedShort(order.openedAt)}
                         </span>
                       )}
+                      {order && who && <span className="mesa-who">{who}</span>}
                     </div>
                   );
                 })}
@@ -869,6 +886,7 @@ export function AdminApp() {
               title="Mostrador Express"
               newLabel="+ Venta rápida"
               simple
+              selectedId={selectedOrderId}
             />
           ) : (
             <MostradorView
@@ -877,6 +895,7 @@ export function AdminApp() {
               onNewOrder={createMostradorOrder}
               onOpenOrder={openExistingOrder}
               onSeeAllClosed={() => setSection("ventas")}
+              selectedId={selectedOrderId}
             />
           )}
 
