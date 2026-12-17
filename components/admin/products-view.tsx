@@ -1,5 +1,6 @@
 "use client";
 
+import { formatIngredients, ingredientsText } from "@/lib/menu-description";
 import { useEffect, useMemo, useState } from "react";
 import type { AdminProduct } from "@/lib/admin/types";
 import { RecipeModal } from "@/components/admin/recipe-modal";
@@ -179,10 +180,10 @@ function DescriptionEditor({ value, disabled, onSave }: { value: string | null; 
           setDraft(value ?? "");
           setEditing(true);
         }}
-        style={{ display: "block", background: "none", border: 0, padding: "2px 0 0", textAlign: "left", cursor: "pointer", fontSize: 11.5, color: value ? "var(--text-dim)" : "var(--accent, #ff5a1f)", maxWidth: 340 }}
-        title="Qué lleva: se muestra en el menú online"
+        className={`prod-desc ${value ? "" : "empty"}`}
+        title={value ? `Qué lleva (se muestra en el menú online): ${value}` : "Qué lleva: se muestra en el menú online"}
       >
-        {value ? value : "+ qué lleva (menú online)"}
+        {value ? ingredientsText(formatIngredients(value)) || value : "+ Agregar qué lleva"}
       </button>
     );
   }
@@ -423,15 +424,15 @@ export function ProductsView() {
   }
 
   const table = (items: AdminProduct[]) => (
-          <table className="m-table">
+          <table className="m-table prod-table">
             <thead>
               <tr>
                 <th>Producto</th>
                 <th>Precio</th>
                 <th>Área de impresión</th>
-                <th style={{ textAlign: "right" }}>Stock</th>
+                <th>Stock</th>
                 <th style={{ textAlign: "right" }}>Receta</th>
-                <th style={{ textAlign: "right" }}>Menú online</th>
+                <th style={{ textAlign: "center" }}>Menú online</th>
                 <th style={{ textAlign: "right" }}>Activo</th>
               </tr>
             </thead>
@@ -439,7 +440,7 @@ export function ProductsView() {
               {items.map((p) => (
                 <tr key={p.id} style={{ opacity: p.active ? 1 : 0.45 }}>
                   <td>
-                    {p.name}
+                    <div className="prod-name">{p.name}</div>
                     <DescriptionEditor
                       value={p.description}
                       disabled={savingId === p.id}
@@ -447,6 +448,8 @@ export function ProductsView() {
                     />
                   </td>
                   <td>
+                    <label className="price-box" title="Precio">
+                      <span>$</span>
                     <input
                       type="number"
                       defaultValue={p.price}
@@ -455,14 +458,8 @@ export function ProductsView() {
                         const value = Number(e.target.value);
                         if (!Number.isNaN(value) && value !== p.price) patch(p.id, { price: value });
                       }}
-                      style={{
-                        width: 90,
-                        padding: "5px 8px",
-                        borderRadius: 6,
-                        border: "1px solid var(--border)",
-                        fontSize: 13,
-                      }}
                     />
+                    </label>
                   </td>
                   <td>
                     <select
@@ -472,13 +469,7 @@ export function ProductsView() {
                         const value = e.target.value === "" ? null : Number(e.target.value);
                         patch(p.id, { printAreaId: value });
                       }}
-                      style={{
-                        padding: "5px 8px",
-                        borderRadius: 6,
-                        border: "1px solid var(--border)",
-                        fontSize: 12.5,
-                        maxWidth: 140,
-                      }}
+                      className="prod-input prod-select"
                     >
                       <option value="">Sin asignar</option>
                       {printAreas.map((a) => (
@@ -488,8 +479,9 @@ export function ProductsView() {
                       ))}
                     </select>
                   </td>
-                  <td style={{ textAlign: "right" }}>
-                    <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", alignItems: "center" }}>
+                  <td>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      {!p.inStock && <span className="stock-pill out">Sin stock</span>}
                       <input
                         type="number"
                         placeholder="∞"
@@ -502,25 +494,19 @@ export function ProductsView() {
                           if (value !== null && Number.isNaN(value)) return;
                           patch(p.id, { stockQty: value });
                         }}
-                        title="Dejar vacío = stock infinito"
-                        style={{
-                          width: 60,
-                          padding: "5px 8px",
-                          borderRadius: 6,
-                          border: "1px solid var(--border)",
-                          fontSize: 13,
-                          textAlign: "right",
-                        }}
+                        title="Cantidad en stock (dejar vacío = sin control)"
+                        className="prod-input prod-stock"
                       />
                       {p.stockQty === null && (
                         <button
                           type="button"
-                          className={`btn ${p.inStock ? "" : "btn-primary"}`}
+                          className={`btn ${p.inStock ? "" : "btn-reponer"}`}
                           style={{ flex: "none", padding: "6px 12px" }}
                           disabled={savingId === p.id || !p.active}
                           onClick={() => patch(p.id, { inStock: !p.inStock })}
+                          title={p.inStock ? "Marcar sin stock" : "Reponer stock"}
                         >
-                          {p.inStock ? "Marcar sin stock" : "Reponer stock"}
+                          {p.inStock ? "Marcar sin stock" : "Reponer"}
                         </button>
                       )}
                     </div>
@@ -535,24 +521,30 @@ export function ProductsView() {
                       Receta
                     </button>
                   </td>
-                  <td style={{ textAlign: "right" }}>
+                  <td style={{ textAlign: "center" }}>
                     <label
-                      title="Si lo desactivás, el producto no aparece en el menú online (sigue en el sistema)"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, cursor: "pointer" }}
+                      className="switch"
+                      title={
+                        p.showOnline
+                          ? "Se muestra en el menú online. Tocá para ocultarlo (sigue en el sistema)"
+                          : "Oculto en el menú online. Tocá para mostrarlo"
+                      }
                     >
                       <input
                         type="checkbox"
+                        role="switch"
+                        aria-label="Mostrar en el menú online"
                         checked={p.showOnline}
                         disabled={savingId === p.id}
                         onChange={(e) => patch(p.id, { showOnline: e.target.checked })}
                       />
-                      Mostrar en el menú online
+                      <span aria-hidden="true" />
                     </label>
                   </td>
                   <td style={{ textAlign: "right" }}>
                     <button
                       type="button"
-                      className={`btn ${p.active ? "" : "btn-primary"}`}
+                      className={`btn ${p.active ? "btn-ghost" : "btn-primary"}`}
                       style={{ flex: "none", padding: "6px 12px" }}
                       disabled={savingId === p.id}
                       onClick={() => patch(p.id, { active: !p.active })}
@@ -572,12 +564,12 @@ export function ProductsView() {
   return (
     <div className="mostrador">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
-        <h1 style={{ margin: 0 }}>Productos</h1>
+        <p className="m-lead">Precios, stock y qué se ve en el menú online</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="btn" style={{ flex: "none" }} onClick={() => setImportingDescriptions(true)}>
-            📝 Cargar descripciones
+          <button type="button" className="btn btn-lg" style={{ flex: "none" }} onClick={() => setImportingDescriptions(true)}>
+            Cargar descripciones
           </button>
-          <button type="button" className="btn btn-primary" style={{ flex: "none" }} onClick={() => setCreating(true)}>
+          <button type="button" className="btn btn-primary btn-lg" style={{ flex: "none" }} onClick={() => setCreating(true)}>
             + Nuevo producto
           </button>
         </div>

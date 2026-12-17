@@ -886,6 +886,7 @@ export function AdminApp() {
               title="Mostrador Express"
               newLabel="+ Venta rápida"
               simple
+              selectedId={selectedOrderId}
             />
           ) : (
             <MostradorView
@@ -894,6 +895,7 @@ export function AdminApp() {
               onNewOrder={createMostradorOrder}
               onOpenOrder={openExistingOrder}
               onSeeAllClosed={() => setSection("ventas")}
+              selectedId={selectedOrderId}
             />
           )}
 
