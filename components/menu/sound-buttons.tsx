@@ -1,49 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Music, Volume2, VolumeX } from "lucide-react";
-import { getSoundState, subscribeSound, toggleMusic, toggleSfx } from "@/lib/sound";
+import { Volume2, VolumeX } from "lucide-react";
+import { getSoundState, subscribeSound, toggleSfx } from "@/lib/sound";
 
-const BUTTON =
-  "flex h-8 w-8 items-center justify-center rounded-full border transition";
-
-// Dos botoncitos del encabezado: música ambiente (apagada de entrada) y
-// sonidos de carrito/pedido (se pueden silenciar).
+// Botoncito del encabezado para silenciar los sonidos de carrito/pedido.
+// (El de música ambiente se sacó a pedido del local.)
 export function SoundButtons() {
-  const [state, setState] = useState({ music: false, sfx: true });
+  const [sfx, setSfx] = useState(true);
 
   useEffect(() => {
-    const sync = () => setState(getSoundState());
+    const sync = () => setSfx(getSoundState().sfx);
     sync();
     return subscribeSound(sync);
   }, []);
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={toggleMusic}
-        aria-label={state.music ? "Pausar música" : "Poner música"}
-        aria-pressed={state.music}
-        title={state.music ? "Pausar música" : "Poner música"}
-        className={`${BUTTON} ${
-          state.music
-            ? "border-ember/60 bg-ember/15 text-ember"
-            : "border-white/10 text-stone-300 hover:border-white/25"
-        }`}
-      >
-        <Music className={`h-4 w-4 ${state.music ? "animate-pulse" : ""}`} />
-      </button>
-      <button
-        type="button"
-        onClick={toggleSfx}
-        aria-label={state.sfx ? "Silenciar sonidos" : "Activar sonidos"}
-        aria-pressed={state.sfx}
-        title={state.sfx ? "Silenciar sonidos" : "Activar sonidos"}
-        className={`${BUTTON} border-white/10 hover:border-white/25 ${state.sfx ? "text-stone-300" : "text-stone-500"}`}
-      >
-        {state.sfx ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-      </button>
-    </>
+    <button
+      type="button"
+      onClick={toggleSfx}
+      aria-label={sfx ? "Silenciar sonidos" : "Activar sonidos"}
+      aria-pressed={sfx}
+      title={sfx ? "Silenciar sonidos" : "Activar sonidos"}
+      className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/10 transition hover:border-white/25 ${
+        sfx ? "text-stone-300" : "text-stone-500"
+      }`}
+    >
+      {sfx ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+    </button>
   );
 }

@@ -10,7 +10,9 @@ import { whatsappDigits } from "@/lib/phone";
 const INSTAGRAM_HANDLE = "@madero_resto";
 const INSTAGRAM_URL = "https://www.instagram.com/madero_resto/";
 // Solo si todavía no hay un número cargado en Configuración.
-const FALLBACK_WHATSAPP = "+54 3755 589363";
+const FALLBACK_WHATSAPP = "+54 3755 300822";
+// Ubicación del local en Google Maps (la pasó el dueño).
+const STORE_MAP_URL = "https://www.google.com/maps/search/?api=1&query=-27.3740768,-54.7444737";
 
 // lucide no trae el logo de WhatsApp: globo con tubo de teléfono, en el mismo trazo lineal.
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -92,20 +94,19 @@ export function ContactFooter() {
         />
       </div>
       <div className="mt-4 grid gap-3 rounded-2xl border border-white/10 bg-base-card px-4 py-4 text-sm text-stone-300 sm:grid-cols-2">
-        {address && (
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-start gap-2.5 hover:text-stone-100"
-          >
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ember" strokeWidth={1.8} />
-            <span>
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-400">Dónde estamos</span>
-              {address}
-            </span>
-          </a>
-        )}
+        <a
+          href={STORE_MAP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-start gap-2.5 hover:text-stone-100"
+        >
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ember" strokeWidth={1.8} />
+          <span>
+            <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-400">Dónde estamos</span>
+            {address && <span className="block">{address}</span>}
+            <span className="mt-1 inline-block font-semibold text-ember-soft underline underline-offset-2">Cómo llegar (Google Maps)</span>
+          </span>
+        </a>
         <div className="flex items-start gap-2.5">
           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-ember" strokeWidth={1.8} />
           <span>
