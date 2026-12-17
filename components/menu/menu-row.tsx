@@ -1,5 +1,6 @@
 import { Plus, Star } from "lucide-react";
 import { iconFor } from "@/components/menu/category-filter";
+import { Ingredients } from "@/components/menu/ingredients";
 import type { MenuItem } from "@/lib/types";
 
 interface MenuRowProps {
@@ -39,11 +40,7 @@ export function MenuRow({ item, onSelect, popular = false }: MenuRowProps) {
         >
           {item.name}
         </p>
-        {item.description && (
-          <p className={`mt-0.5 line-clamp-2 text-[13px] leading-snug ${item.inStock ? "text-stone-400" : "text-stone-600"}`}>
-            {item.description}
-          </p>
-        )}
+        <Ingredients text={item.description} muted={!item.inStock} className="mt-1 line-clamp-3" />
         {popular && item.inStock && (
           <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-ember px-1.5 py-0.5 text-[10.5px] font-semibold text-[#17110D]">
             <Star className="h-2.5 w-2.5" fill="currentColor" /> Más pedido
