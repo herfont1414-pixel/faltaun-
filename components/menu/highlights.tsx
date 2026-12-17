@@ -41,7 +41,7 @@ export function Highlights({ popular, special, onSelect }: HighlightsProps) {
                   className={`${
                     index >= 3 ? "hidden sm:flex" : "flex"
                   } flex-col items-center rounded-2xl border bg-gradient-to-b from-base-card to-base px-2 pb-3 pt-3.5 text-center transition active:scale-[0.97] ${
-                    index === 0 ? "border-ember/60 shadow-[0_0_18px_rgba(217,123,63,0.15)]" : "border-white/10"
+                    index === 0 ? "border-ember/60 shadow-[0_0_18px_rgba(217,123,63,0.15)]" : "border-line"
                   }`}
                 >
                   <Icon className="h-9 w-9 text-ember" strokeWidth={1.4} />
@@ -89,7 +89,7 @@ export function Highlights({ popular, special, onSelect }: HighlightsProps) {
                   type="button"
                   onClick={() => onSelect(item)}
                   className={`flex w-full items-center gap-3 text-left transition active:scale-[0.99] ${
-                    index > 0 ? "mt-3 border-t border-white/10 pt-3" : "mt-3"
+                    index > 0 ? "mt-3 border-t border-line pt-3" : "mt-3"
                   }`}
                 >
                   <Icon className="h-11 w-11 shrink-0 text-ember" strokeWidth={1.3} />

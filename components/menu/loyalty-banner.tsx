@@ -171,7 +171,7 @@ export function LoyaltyBanner() {
                 onKeyDown={(e) => e.key === "Enter" && goToCard()}
                 placeholder="Tu WhatsApp"
                 inputMode="tel"
-                className="w-full rounded-xl border border-white/10 bg-transparent px-4 py-3 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+                className="w-full rounded-xl border border-line bg-transparent px-4 py-3 text-sm text-stone-100 outline-none placeholder:text-stone-500"
               />
               <button
                 type="button"

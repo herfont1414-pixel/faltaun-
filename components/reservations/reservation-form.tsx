@@ -51,14 +51,14 @@ export function ReservationForm() {
         Elegí día, horario y cantidad de personas. Confirmamos por WhatsApp.
       </p>
 
-      <div className="mt-5 space-y-3 rounded-xl2 border border-white/5 bg-base-card p-4">
+      <div className="mt-5 space-y-3 rounded-xl2 border border-line bg-base-card p-4">
         {sent ? (
           <p className="py-6 text-center text-sm text-stone-300">
             ¡Listo! Recibimos tu reserva. Te confirmamos por WhatsApp en breve.
           </p>
         ) : (
           <>
-            <label className="flex items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5">
+            <label className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
               <CalendarDays className="h-4 w-4 shrink-0 text-ember" strokeWidth={1.75} />
               <input
                 type="date"
@@ -68,7 +68,7 @@ export function ReservationForm() {
               />
             </label>
 
-            <label className="flex items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5">
+            <label className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
               <Clock className="h-4 w-4 shrink-0 text-ember" strokeWidth={1.75} />
               <input
                 type="time"
@@ -78,7 +78,7 @@ export function ReservationForm() {
               />
             </label>
 
-            <label className="flex items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5">
+            <label className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
               <Users className="h-4 w-4 shrink-0 text-ember" strokeWidth={1.75} />
               <input
                 type="number"
@@ -94,20 +94,20 @@ export function ReservationForm() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Tu nombre"
-              className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+              className="w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Tu WhatsApp (ej: 5493751123456)"
-              className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+              className="w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Notas (opcional)"
               rows={2}
-              className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+              className="w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
 
             {error && <p className="text-xs text-red-400">{error}</p>}

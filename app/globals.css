@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --font-display: "Playfair Display", serif;
-  --font-sans: "Inter", sans-serif;
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-sans: "Work Sans", system-ui, sans-serif;
 }
 
 body {

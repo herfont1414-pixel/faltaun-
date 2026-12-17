@@ -135,7 +135,7 @@ export default function FidelidadPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Tu WhatsApp"
-              className="w-full rounded-xl border border-white/10 bg-transparent px-4 py-3 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+              className="w-full rounded-xl border border-line bg-transparent px-4 py-3 text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
             <button
               type="button"
@@ -152,7 +152,7 @@ export default function FidelidadPage() {
         {account && !loading && (
           <div className="mt-6">
             {/* Tarjeta VIP: esquinas muy redondeadas, gradiente sutil, glassmorphism */}
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl">
+            <div className="relative overflow-hidden rounded-[2rem] border border-line bg-white/5 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl">
               <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-ember/30 blur-3xl" />
               <div className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-ember-deep/30 blur-3xl" />
 
@@ -176,7 +176,7 @@ export default function FidelidadPage() {
                   <div
                     key={i}
                     className={`flex aspect-square items-center justify-center rounded-full border backdrop-blur-sm ${
-                      on ? "border-ember bg-ember/25" : marker ? "border-ember/40 bg-white/5" : "border-white/10 bg-white/5"
+                      on ? "border-ember bg-ember/25" : marker ? "border-ember/40 bg-white/5" : "border-line bg-white/5"
                     }`}
                   >
                     {marker ? (
@@ -214,7 +214,7 @@ export default function FidelidadPage() {
             )}
 
             {next && (
-              <div className="mt-4 rounded-2xl border border-white/5 bg-white/[0.02] p-4 text-sm text-stone-400">
+              <div className="mt-4 rounded-2xl border border-line bg-white/[0.02] p-4 text-sm text-stone-400">
                 Te faltan <strong className="text-stone-200">{next.remaining}</strong> sello
                 {next.remaining === 1 ? "" : "s"} para tu próximo premio: {emojiFor(next.rule.code)} {next.rule.name} (a los{" "}
                 {next.milestone} sellos).
@@ -222,7 +222,7 @@ export default function FidelidadPage() {
             )}
 
             {redeemedGrants.length > 0 && (
-              <div className="mt-4 rounded-2xl border border-white/5 bg-white/[0.02] p-4 text-xs text-stone-500">
+              <div className="mt-4 rounded-2xl border border-line bg-white/[0.02] p-4 text-xs text-stone-500">
                 <p className="mb-1 font-semibold text-stone-400">Premios ya canjeados</p>
                 {redeemedGrants.map((g) => (
                   <p key={`${g.rewardCode}-${g.milestone}`}>

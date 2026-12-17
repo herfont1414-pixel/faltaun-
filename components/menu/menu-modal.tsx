@@ -40,7 +40,7 @@ export function MenuModal({ item, extras = [], onClose }: MenuModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={item.name}
-        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-base-card shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line bg-base-card shadow-2xl sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5">
@@ -89,18 +89,18 @@ export function MenuModal({ item, extras = [], onClose }: MenuModalProps) {
                   return (
                     <label
                       key={extra.id}
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${
-                        on ? "border-ember/60 bg-ember/10 text-stone-50" : "border-white/10 bg-white/[0.03] text-stone-200"
+                      className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-1.5 text-[15px] transition ${
+                        on ? "border-ember bg-base-raised text-stone-100" : "border-line bg-base text-stone-200"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={on}
                         onChange={() => setChosen((c) => (on ? c.filter((id) => id !== extra.id) : [...c, extra.id]))}
-                        className="h-4 w-4 accent-[#d97b3f]"
+                        className="h-6 w-6 shrink-0 accent-[#F07A2B]"
                       />
                       <span className="flex-1">{extra.name.replace(/[()]/g, "")}</span>
-                      <span className="text-ember-soft">+${extra.price.toLocaleString("es-AR")}</span>
+                      <span className="font-semibold text-ember">+${extra.price.toLocaleString("es-AR")}</span>
                     </label>
                   );
                 })}
@@ -117,18 +117,18 @@ export function MenuModal({ item, extras = [], onClose }: MenuModalProps) {
                 maxLength={ITEM_NOTE_MAX}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Ej: sin tomate, sin cebolla, bien cocida"
-                className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-stone-100 outline-none placeholder:text-stone-500 focus:border-ember/60"
+                className="mt-2 w-full rounded-xl border border-line bg-white/[0.03] px-4 py-3 text-sm text-stone-100 outline-none placeholder:text-stone-500 focus:border-ember/60"
               />
             </label>
           )}
         </div>
 
-        <div className="shrink-0 border-t border-white/10 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+        <div className="shrink-0 border-t border-line px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
           {item.inStock ? (
             <>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-stone-300">Cantidad</span>
-                <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
+                <div className="flex items-center gap-1 rounded-full border border-line bg-white/[0.03] p-1">
                   <button
                     type="button"
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -164,7 +164,7 @@ export function MenuModal({ item, extras = [], onClose }: MenuModalProps) {
               </button>
             </>
           ) : (
-            <div className="flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-stone-400">
+            <div className="flex w-full items-center justify-center gap-2 rounded-full border border-line bg-white/5 px-5 py-3 text-sm font-medium text-stone-400">
               Sin stock por ahora
             </div>
           )}

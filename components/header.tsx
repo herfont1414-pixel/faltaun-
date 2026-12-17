@@ -21,7 +21,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-white/5 bg-base/80 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-line bg-base/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-3 max-[379px]:px-3">
           <Image
             src="/logo-dark.png"
@@ -39,7 +39,7 @@ export function Header() {
               href="/fidelidad"
               aria-label="Mis sellos (tarjeta de fidelidad)"
               title="Mis sellos"
-              className="flex h-8 items-center justify-center gap-1.5 rounded-full border border-white/10 px-2 text-stone-300 transition hover:border-white/25 min-[420px]:px-3"
+              className="flex h-8 items-center justify-center gap-1.5 rounded-full border border-line px-2 text-stone-300 transition hover:border-ember/40 min-[420px]:px-3"
             >
               <Star className="h-4 w-4" />
               <span className="hidden text-[13px] min-[420px]:inline">Sellos</span>
@@ -48,7 +48,7 @@ export function Header() {
               type="button"
               onClick={() => setShowHistory(true)}
               title="Mis pedidos"
-              className="flex h-8 items-center justify-center gap-1.5 rounded-full border border-white/10 px-2.5 text-stone-300 transition hover:border-white/25"
+              className="flex h-8 items-center justify-center gap-1.5 rounded-full border border-line px-2.5 text-stone-300 transition hover:border-ember/40"
             >
               <Receipt className="h-4 w-4" />
               <span className="whitespace-nowrap text-[13px]">Mis pedidos</span>

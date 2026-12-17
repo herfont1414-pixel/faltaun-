@@ -47,7 +47,7 @@ interface ContactCardProps {
 
 function ContactCard({ icon, label, value, href, action, primary = false }: ContactCardProps) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-gradient-to-b from-base-card to-base px-2.5 py-4 text-center">
+    <div className="flex flex-col items-center rounded-2xl border border-line bg-gradient-to-b from-base-card to-base px-2.5 py-4 text-center">
       <span className="flex h-10 w-10 items-center justify-center rounded-full border border-ember/30 bg-ember/10 text-ember">
         {icon}
       </span>
@@ -59,7 +59,7 @@ function ContactCard({ icon, label, value, href, action, primary = false }: Cont
         rel="noopener noreferrer"
         className={`mt-3 flex h-10 w-full items-center justify-center whitespace-nowrap rounded-full px-1 text-[12px] font-semibold transition max-[340px]:text-[10.5px] active:scale-[0.98] ${
           primary
-            ? "bg-ember text-[#0d0b0a] hover:bg-ember-soft"
+            ? "bg-ember text-[#17110D] hover:bg-ember-soft"
             : "border border-ember/50 text-ember-soft hover:bg-ember/10"
         }`}
       >
@@ -93,7 +93,7 @@ export function ContactFooter() {
           primary
         />
       </div>
-      <div className="mt-4 grid gap-3 rounded-2xl border border-white/10 bg-base-card px-4 py-4 text-sm text-stone-300 sm:grid-cols-2">
+      <div className="mt-4 grid gap-3 rounded-2xl border border-line bg-base-card px-4 py-4 text-sm text-stone-300 sm:grid-cols-2">
         <a
           href={STORE_MAP_URL}
           target="_blank"
@@ -119,7 +119,7 @@ export function ContactFooter() {
           </span>
         </div>
       </div>
-      <div className="mt-6 border-t border-white/10 pt-5 text-center">
+      <div className="mt-6 border-t border-line pt-5 text-center">
         <p className="font-display text-lg text-stone-100">Madero Restó</p>
         <p className="mt-0.5 font-display text-sm italic text-ember-soft">Buena comida, mejores momentos</p>
       </div>

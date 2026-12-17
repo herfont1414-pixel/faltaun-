@@ -22,7 +22,7 @@ export function SoundButtons() {
       aria-label={sfx ? "Silenciar sonidos" : "Activar sonidos"}
       aria-pressed={sfx}
       title={sfx ? "Silenciar sonidos" : "Activar sonidos"}
-      className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/10 transition hover:border-white/25 ${
+      className={`flex h-8 w-8 items-center justify-center rounded-full border border-line transition hover:border-ember/40 ${
         sfx ? "text-stone-300" : "text-stone-500"
       }`}
     >
