@@ -21,12 +21,26 @@ export function LoyaltyBanner() {
   // Si ya cargó su teléfono antes (en un pedido o en la tarjeta), va directo a sus sellos.
   // Solo se mira el teléfono guardado en el celular: no se consulta la base al abrir el menú.
   const [hasCard, setHasCard] = useState(false);
+  // Sellos reales de este cliente (si ya cargó su teléfono en este celular); si no, la tarjeta
+  // arranca vacía: nunca se muestran sellos de ejemplo como si fueran suyos.
+  const [filled, setFilled] = useState(0);
   useEffect(() => {
+    let saved: string | null = null;
     try {
-      setHasCard(Boolean(localStorage.getItem(PHONE_KEY)));
+      saved = localStorage.getItem(PHONE_KEY);
     } catch {
       // sin acceso a localStorage: se muestra la invitación a sumarse.
     }
+    setHasCard(Boolean(saved));
+    if (!saved) return;
+    fetch(`/api/customer/${encodeURIComponent(saved)}/loyalty`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { account?: { stamps?: number } | null } | null) => {
+        const stamps = Number(data?.account?.stamps ?? 0);
+        // Casilleros hacia el próximo premio de la tarjeta (4 sellos + el regalo).
+        setFilled(Math.min(4, stamps % 5));
+      })
+      .catch(() => {});
   }, []);
 
   function openCard() {
@@ -85,10 +99,10 @@ export function LoyaltyBanner() {
               <span
                 key={i}
                 className={`flex h-7 w-7 items-center justify-center rounded-full ring-1 ${
-                  i < 2 ? "bg-white text-ember-deep ring-white" : "bg-white/15 text-white/60 ring-white/40"
+                  i < filled ? "bg-white text-ember-deep ring-white" : "bg-white/15 text-white/60 ring-white/40"
                 }`}
               >
-                <Star className="h-3.5 w-3.5" fill={i < 2 ? "currentColor" : "none"} strokeWidth={2} />
+                <Star className="h-3.5 w-3.5" fill={i < filled ? "currentColor" : "none"} strokeWidth={2} />
               </span>
             ))}
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/25 text-sm ring-2 ring-white">🎁</span>

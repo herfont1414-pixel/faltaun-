@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { ITEM_NOTE_MAX, useCart } from "@/components/menu/cart-context";
+import { ITEM_NOTE_MAX, useCart, orderedCartItems } from "@/components/menu/cart-context";
 import { buildOrderWhatsAppLink } from "@/lib/whatsapp";
 import { useBusinessConfig } from "@/lib/use-business-config";
 import { playSfx, unlockAudio } from "@/lib/sound";
@@ -115,6 +115,10 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
           : 0
         : zones.find((z) => z.name === zoneName)?.cost ?? 0;
   const resolvedZone = byDistance ? (quote?.status === "ok" ? quote.zoneName : null) : zoneName || null;
+  // Mientras no se sabe el envío (falta la dirección o la zona) no se muestra "$0": se aclara que
+  // se calcula, así el total no parece el final.
+  const shippingKnown =
+    fulfillment !== "delivery" || (byDistance ? quote?.status === "ok" : !!zoneName);
   const grandTotal = total + shippingCost;
   const transferAlias = businessConfig?.transferAlias?.trim() ?? "";
 
@@ -180,7 +184,8 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
         customerName: name,
         customerPhone: phone,
         notes: fullNotes,
-        items: items.map((it) => ({ name: it.name, qty: it.qty, note: it.note || undefined })),
+        // Cada producto seguido de sus extras: así llegan pegados a ese producto en la comanda.
+        items: orderedCartItems(items).map((it) => ({ name: it.name, qty: it.qty, note: it.note || undefined })),
         fulfillment,
         paymentMethod: payMethod,
         cashGiven: cashNumber,
@@ -207,7 +212,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
 
     const waLink = buildOrderWhatsAppLink({
       customerName: name.trim(),
-      items,
+      items: orderedCartItems(items).map((it) => (it.parentKey ? { ...it, name: `+ ${it.name}` } : it)),
       fulfillment,
       address: fulfillment === "delivery" ? address : null,
       zone: fulfillment === "delivery" ? resolvedZone : null,
@@ -282,8 +287,8 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
       ) : (
         <>
           <div className="mb-4 space-y-2">
-            {items.map((it) => (
-              <div key={it.key} className="text-sm">
+            {orderedCartItems(items).map((it) => (
+              <div key={it.key} className={`text-sm ${it.parentKey ? "pl-6" : ""}`}>
               <div className="flex items-center gap-3">
                 <div className="qty-ctrl flex items-center gap-1 rounded-lg bg-white/5 p-1">
                   <button
@@ -302,13 +307,16 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                     +
                   </button>
                 </div>
-                <span className="flex-1 text-stone-200">{it.name}</span>
+                <span className="flex-1 text-stone-200">
+                  {it.parentKey && <span className="text-ember">+ </span>}
+                  {it.name}
+                </span>
                 <span className="font-medium text-stone-300">
                   ${(it.price * it.qty).toLocaleString("es-AR")}
                 </span>
               </div>
               {/* Aclaración del producto: se ve debajo y se puede agregar o cambiar acá mismo. */}
-              {editingNote === it.key ? (
+              {it.parentKey ? null : editingNote === it.key ? (
                 <input
                   autoFocus
                   defaultValue={it.note}
@@ -536,11 +544,11 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
             {fulfillment === "delivery" && (
               <div className="flex justify-between text-stone-400">
                 <span>Envío</span>
-                <span>${shippingCost.toLocaleString("es-AR")}</span>
+                <span>{shippingKnown ? `$${shippingCost.toLocaleString("es-AR")}` : "a calcular"}</span>
               </div>
             )}
             <div className="flex justify-between font-semibold text-stone-100">
-              <span>Total</span>
+              <span>{shippingKnown ? "Total" : "Total sin envío"}</span>
               <span>${grandTotal.toLocaleString("es-AR")}</span>
             </div>
           </div>

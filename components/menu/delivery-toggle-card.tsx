@@ -3,22 +3,13 @@
 import { useEffect, useState } from "react";
 import { Bike, ChevronDown, Clock, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/menu/cart-context";
+import { deliverySlots } from "@/lib/opening-hours";
 
 const DEFAULT_SLOT = { value: "lo_antes_posible", label: "Lo antes posible" };
 
+// Solo horarios dentro del horario real del local (ver lib/opening-hours.ts).
 function buildTimeSlots() {
-  const slots: { value: string; label: string }[] = [DEFAULT_SLOT];
-  const now = new Date();
-  const next = new Date(now);
-  next.setMinutes(Math.ceil(next.getMinutes() / 30) * 30 + 30, 0, 0);
-  for (let i = 0; i < 6; i++) {
-    const slot = new Date(next.getTime() + i * 30 * 60 * 1000);
-    slots.push({
-      value: slot.toISOString(),
-      label: slot.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }),
-    });
-  }
-  return slots;
+  return [DEFAULT_SLOT, ...deliverySlots()];
 }
 
 export function DeliveryToggleCard() {

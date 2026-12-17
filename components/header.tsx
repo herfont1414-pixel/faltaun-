@@ -29,7 +29,7 @@ export function Header() {
             width={480}
             height={231}
             priority
-            className={`h-11 w-auto max-[379px]:h-8 [clip-path:inset(2%_0_0_0)] transition-opacity duration-200 ${
+            className={`h-11 w-auto max-[539px]:hidden [clip-path:inset(2%_0_0_0)] transition-opacity duration-200 ${
               scrolled ? "opacity-100" : "opacity-0"
             }`}
           />
@@ -37,22 +37,25 @@ export function Header() {
             <SoundButtons />
             <Link
               href="/fidelidad"
-              aria-label="Mi tarjeta de fidelidad"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-stone-300 transition hover:border-white/25"
+              aria-label="Mis sellos (tarjeta de fidelidad)"
+              title="Mis sellos"
+              className="flex h-8 items-center justify-center gap-1.5 rounded-full border border-white/10 px-2 text-stone-300 transition hover:border-white/25 min-[420px]:px-3"
             >
               <Star className="h-4 w-4" />
+              <span className="hidden text-[13px] min-[420px]:inline">Sellos</span>
             </Link>
             <button
               type="button"
               onClick={() => setShowHistory(true)}
-              aria-label="Mis pedidos"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-stone-300 transition hover:border-white/25"
+              title="Mis pedidos"
+              className="flex h-8 items-center justify-center gap-1.5 rounded-full border border-white/10 px-2.5 text-stone-300 transition hover:border-white/25"
             >
               <Receipt className="h-4 w-4" />
+              <span className="whitespace-nowrap text-[13px]">Mis pedidos</span>
             </button>
             <a
               href="#reservas"
-              className="rounded-full border border-ember/40 px-4 py-1.5 max-[379px]:px-3 text-sm text-ember-soft transition hover:bg-ember/10"
+              className="rounded-full border border-ember/40 px-4 py-1.5 max-[379px]:px-2.5 text-sm max-[379px]:text-[13px] text-ember-soft transition hover:bg-ember/10"
             >
               Reservar
             </a>

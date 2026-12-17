@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { CategoryFilter, iconFor } from "@/components/menu/category-filter";
+import { isExtraProduct } from "@/lib/extras";
 import { MenuRow } from "@/components/menu/menu-row";
 import { MenuModal } from "@/components/menu/menu-modal";
 import { Highlights } from "@/components/menu/highlights";
@@ -14,7 +15,12 @@ interface MenuSectionProps {
   highlights?: MenuHighlights | null;
 }
 
-export function MenuSection({ items, highlights }: MenuSectionProps) {
+export function MenuSection({ items: allItems, highlights }: MenuSectionProps) {
+  // Los extras (doble carne, salsa extra…) no van como platos sueltos: se eligen dentro de la ficha
+  // de cada producto de su misma categoría.
+  const items = useMemo(() => allItems.filter((i) => !isExtraProduct(i.name)), [allItems]);
+  const extrasFor = (product: MenuItem) =>
+    allItems.filter((i) => isExtraProduct(i.name) && i.inStock && i.category === product.category && i.id !== product.id);
   const categories = useMemo(() => Array.from(new Set(items.map((item) => item.category))), [items]);
   const [activeCategory, setActiveCategory] = useState<string>(categories[0] ?? "Todos");
   const [query, setQuery] = useState("");
@@ -138,7 +144,7 @@ export function MenuSection({ items, highlights }: MenuSectionProps) {
         )}
       </div>
 
-      {selectedItem && <MenuModal item={selectedItem} onClose={() => setSelectedItem(null)} />}
+      {selectedItem && <MenuModal item={selectedItem} extras={extrasFor(selectedItem)} onClose={() => setSelectedItem(null)} />}
     </section>
   );
 }

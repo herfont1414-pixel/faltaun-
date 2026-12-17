@@ -13,15 +13,20 @@ import type { MenuItem } from "@/lib/types";
 
 interface MenuModalProps {
   item: MenuItem;
+  // Agregados que se pueden sumar a este producto (doble carne, salsa extra…).
+  extras?: MenuItem[];
   onClose: () => void;
 }
 
-export function MenuModal({ item, onClose }: MenuModalProps) {
+export function MenuModal({ item, extras = [], onClose }: MenuModalProps) {
   const { addItem } = useCart();
   const businessConfig = useBusinessConfig();
   const [added, setAdded] = useState(false);
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState("");
+  const [chosen, setChosen] = useState<string[]>([]);
+  const chosenExtras = extras.filter((e) => chosen.includes(e.id));
+  const unitPrice = item.price + chosenExtras.reduce((s, e) => s + e.price, 0);
   const Icon = iconFor(item.category);
   const description = item.description?.trim();
 
@@ -75,6 +80,33 @@ export function MenuModal({ item, onClose }: MenuModalProps) {
               </span>
             )}
           </div>
+          {item.inStock && extras.length > 0 && (
+            <fieldset className="mt-5">
+              <legend className="text-sm font-medium text-stone-300">Agregados</legend>
+              <div className="mt-2 space-y-2">
+                {extras.map((extra) => {
+                  const on = chosen.includes(extra.id);
+                  return (
+                    <label
+                      key={extra.id}
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${
+                        on ? "border-ember/60 bg-ember/10 text-stone-50" : "border-white/10 bg-white/[0.03] text-stone-200"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => setChosen((c) => (on ? c.filter((id) => id !== extra.id) : [...c, extra.id]))}
+                        className="h-4 w-4 accent-[#d97b3f]"
+                      />
+                      <span className="flex-1">{extra.name.replace(/[()]/g, "")}</span>
+                      <span className="text-ember-soft">+${extra.price.toLocaleString("es-AR")}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           {item.inStock && (
             <label className="mt-5 block">
               <span className="text-sm font-medium text-stone-300">¿Algo para agregar o quitar?</span>
@@ -119,7 +151,8 @@ export function MenuModal({ item, onClose }: MenuModalProps) {
               <button
                 type="button"
                 onClick={() => {
-                  addItem(item.name, item.price, qty, note);
+                  const key = addItem(item.name, item.price, qty, note);
+                  for (const extra of chosenExtras) addItem(extra.name, extra.price, qty, "", key);
                   playSfx("add");
                   setAdded(true);
                   setTimeout(onClose, 500);
@@ -127,7 +160,7 @@ export function MenuModal({ item, onClose }: MenuModalProps) {
                 className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ember px-5 text-[15px] font-semibold text-base shadow-lg shadow-ember/20 transition hover:bg-ember-soft active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.5} />
-                {added ? "¡Agregado!" : `Agregar al carrito · $${(item.price * qty).toLocaleString("es-AR")}`}
+                {added ? "¡Agregado!" : `Agregar al carrito · $${(unitPrice * qty).toLocaleString("es-AR")}`}
               </button>
             </>
           ) : (

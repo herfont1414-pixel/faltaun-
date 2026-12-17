@@ -18,8 +18,8 @@ describe("contacto al final del menú", () => {
     expect(html).toContain("Seguir en Instagram");
   });
 
-  it("WhatsApp abre una conversación directa con 543755589363, sin mensaje predefinido", () => {
-    expect(html).toContain('href="https://wa.me/543755589363"');
+  it("WhatsApp: mientras no carga el número de Configuración, abre una conversación con el de respaldo, sin mensaje predefinido", () => {
+    expect(html).toContain('href="https://wa.me/5493755589363"');
     expect(html).not.toContain("?text=");
     expect(html).toContain("+54 3755 589363");
     expect(html).toContain("Hablar por WhatsApp");
@@ -32,8 +32,11 @@ describe("contacto al final del menú", () => {
     expect(html).toContain("Buena comida, mejores momentos");
   });
 
-  it("no inventa otros datos de contacto (dirección, horarios, teléfonos)", () => {
-    expect(html).not.toMatch(/Av\.|Calle|Horario|tel:/i);
+  it("muestra los horarios reales del local; la dirección solo si está cargada en Configuración", () => {
+    expect(html).toContain("Horarios");
+    expect(html).toContain("Lun: cerrado");
+    expect(html).toContain("Vie y Sáb: 19 a 02 h");
+    expect(html).not.toMatch(/Dónde estamos|Av\.|Calle|tel:/i);
     expect(html.match(/href="/g)).toHaveLength(2);
   });
 });
