@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Ingredients } from "@/components/menu/ingredients";
 import Image from "next/image";
 import { X, Plus, Minus } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
@@ -69,7 +70,7 @@ export function MenuModal({ item, extras = [], onClose }: MenuModalProps) {
             </div>
           )}
           <h3 className="break-words font-display text-2xl leading-tight text-stone-50">{item.name}</h3>
-          {description && <p className="mt-2 text-sm leading-relaxed text-stone-400">{description}</p>}
+          <Ingredients text={description} className="mt-2.5 text-[12.5px]" />
           <div className="mt-3 flex items-center gap-3">
             <span className="font-display text-3xl leading-none text-ember-soft">
               ${item.price.toLocaleString("es-AR")}
