@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-// Iconos lineales propios para tres categorías. Mismo estilo que los de lucide-react
+// Iconos lineales propios para algunas categorías. Mismo estilo que los de lucide-react
 // (24x24, trazo redondeado, color y grosor heredados: se usan igual que ellos).
 interface IconProps {
   className?: string;
@@ -66,7 +66,21 @@ export function PlateIcon(props: IconProps) {
   );
 }
 
+// Hamburguesa: pan con sésamo, lechuga, medallón y pan de abajo.
+export function BurgerIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 10.5C4 7 7.6 4.5 12 4.5s8 2.5 8 6Z" />
+      <path d="M9 7.6h.01M12 6.9h.01M15 7.6h.01" />
+      <path d="M3.5 13.2c1.4 0 1.4-1 2.8-1s1.4 1 2.8 1 1.4-1 2.9-1 1.4 1 2.8 1 1.4-1 2.8-1 1.4 1 2.9 1" />
+      <rect x="3.5" y="14.6" width="17" height="2.6" rx="1.3" />
+      <path d="M4.5 18.9h15v.6a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5Z" />
+    </Svg>
+  );
+}
+
 const CUSTOM_ICONS: { keywords: string[]; Icon: ComponentType<IconProps> }[] = [
+  { keywords: ["burger", "hamburguesa"], Icon: BurgerIcon },
   { keywords: ["entrada", "picada"], Icon: FriesIcon },
   { keywords: ["empanada"], Icon: EmpanadaIcon },
   { keywords: ["al plato", "plato"], Icon: PlateIcon },
