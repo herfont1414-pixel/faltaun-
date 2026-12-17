@@ -102,13 +102,13 @@ export function DashboardView({ tables, onGoTo }: DashboardViewProps) {
   });
 
   return (
-    <div className="flex-1 overflow-y-auto bg-gray-50 p-6 sm:p-8">
+    <div className="flex-1 overflow-y-auto bg-[#F6F1EA] p-6 sm:p-8">
       <div className="mx-auto max-w-5xl">
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Hoy es {today}</p>
         <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl">Hola, Madero Restó</h1>
 
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="col-span-2 rounded-3xl bg-gray-900 p-5 text-white shadow-sm sm:col-span-1">
+          <div className="col-span-2 rounded-3xl bg-[#17110D] p-5 text-white shadow-sm sm:col-span-1">
             <span className="text-xs font-medium text-gray-400">Ventas de hoy</span>
             <div className="mt-2 text-3xl font-bold tabular-nums">
               {salesToday ? money(salesToday.total) : "···"}
@@ -255,7 +255,7 @@ export function DashboardView({ tables, onGoTo }: DashboardViewProps) {
               onClick={() => onGoTo(key)}
               className="group flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-gray-100 transition hover:-translate-y-0.5 hover:shadow-md"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-900 text-white">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#17110D] text-white">
                 <Icon size={18} />
               </span>
               <span className="flex-1 text-sm font-semibold text-gray-800">{label}</span>
@@ -267,7 +267,7 @@ export function DashboardView({ tables, onGoTo }: DashboardViewProps) {
             onClick={() => window.open("/admin/kds", "_blank")}
             className="group flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-gray-100 transition hover:-translate-y-0.5 hover:shadow-md"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-900 text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#17110D] text-white">
               <Monitor size={18} />
             </span>
             <span className="flex-1 text-sm font-semibold text-gray-800">Ver cocina (KDS)</span>

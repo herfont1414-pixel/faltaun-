@@ -68,7 +68,7 @@ function ConnectionInfo() {
   const syncBad = status.sync.enabled && (status.sync.lastError || !status.sync.lastOkAt);
   const backupBad = status.backup.enabled && (status.backup.lastError || status.backup.extraError);
   return (
-    <div className="px-4 pt-2 text-[11px] leading-relaxed text-slate-500">
+    <div className="px-4 pt-2 text-[11px] leading-relaxed text-[#8A7864]">
       {status.sync.enabled && (
         <div title={status.sync.lastError ?? "El menú online está al día con este sistema"}>
           <span className={syncBad ? "text-amber-400" : "text-emerald-400"}>●</span> Menú online:{" "}
@@ -164,29 +164,29 @@ export function Sidebar({ activeSection, onNavigate, mobileOpen, onCloseMobile, 
         <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={onCloseMobile} />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-full w-64 shrink-0 flex-col overflow-y-auto bg-slate-950 py-5 transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-56 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-full w-64 shrink-0 flex-col overflow-y-auto bg-[#17110D] py-5 transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-60 lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between px-5 pb-5">
+        <div className="flex items-center justify-between px-6 pb-6 pt-1">
           <BrandLogo />
           <button
             type="button"
             onClick={onCloseMobile}
             aria-label="Cerrar menú"
-            className="rounded-lg p-1 text-slate-400 hover:bg-white/5 hover:text-white lg:hidden"
+            className="rounded-lg p-1 text-[#A8957F] hover:bg-white/5 hover:text-white lg:hidden"
           >
             <X size={18} />
           </button>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-5 px-3">
+        <nav className="flex flex-1 flex-col gap-5 px-3.5">
           {NAV_GROUPS.map((group) => (
             <div key={group.title}>
-              <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+              <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8A7864]">
                 {group.title}
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-1">
                 {group.items.map((item) => {
                   const isActive = item.section && item.section === activeSection;
                   return (
@@ -194,16 +194,18 @@ export function Sidebar({ activeSection, onNavigate, mobileOpen, onCloseMobile, 
                       key={item.label}
                       type="button"
                       onClick={() => handleClick(item)}
-                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition ${
+                      className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[14.5px] transition ${
                         isActive
-                          ? "bg-white/10 text-white"
-                          : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
+                          ? "bg-[#F07A2B] font-semibold text-[#1A0F08]"
+                          : "font-medium text-[#EFE3D0] hover:bg-white/[0.06] hover:text-white"
                       }`}
                     >
-                      <item.Icon size={16} className="shrink-0" />
+                      <item.Icon size={18} strokeWidth={isActive ? 2.2 : 1.8} className="shrink-0" />
                       <span className="truncate">{item.label}</span>
                       {item.section && (badges?.[item.section] ?? 0) > 0 && (
-                        <span className="ml-auto rounded-full bg-orange-500 px-1.5 text-[11px] font-semibold leading-5 text-white">
+                        <span className={`ml-auto min-w-[22px] rounded-full px-1.5 text-center text-[12px] font-bold leading-[22px] ${
+                            isActive ? "bg-[#1A0F08] text-[#F07A2B]" : "bg-[#F07A2B] text-[#1A0F08]"
+                          }`}>
                           {badges![item.section]}
                         </span>
                       )}
@@ -215,7 +217,7 @@ export function Sidebar({ activeSection, onNavigate, mobileOpen, onCloseMobile, 
           ))}
         </nav>
         <ConnectionInfo />
-        <div suppressHydrationWarning className="px-4 pb-4 pt-2 text-[11px] text-slate-500" title="Si la PC y la página muestran versiones distintas, la PC no se actualizó">
+        <div suppressHydrationWarning className="px-4 pb-4 pt-2 text-[11px] text-[#8A7864]" title="Si la PC y la página muestran versiones distintas, la PC no se actualizó">
           Versión {process.env.NEXT_PUBLIC_APP_VERSION ?? "local"}
           {process.env.NEXT_PUBLIC_BUILD_TIME
             ? ` · ${new Date(process.env.NEXT_PUBLIC_BUILD_TIME).toLocaleString("es-AR", {

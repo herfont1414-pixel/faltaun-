@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Menu } from "lucide-react";
 import type { Section } from "@/lib/admin/client-types";
@@ -41,7 +41,16 @@ function fmtDateTime(d: Date) {
   return `${date} · ${time}`;
 }
 
-export function AdminHeader({ section, onOpenMenu }: { section: Section; onOpenMenu: () => void }) {
+export function AdminHeader({
+  section,
+  onOpenMenu,
+  center,
+}: {
+  section: Section;
+  onOpenMenu: () => void;
+  // Controles propios de la sección, al lado del título (ej.: Salón / Terraza en Mesas).
+  center?: ReactNode;
+}) {
   const router = useRouter();
   const [now, setNow] = useState<Date | null>(null);
   const [user, setUser] = useState<{ name: string; role: string } | null>(null);
@@ -68,34 +77,43 @@ export function AdminHeader({ section, onOpenMenu }: { section: Section; onOpenM
   const initials = user ? user.name.slice(0, 2).toUpperCase() : "MR";
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-gray-100 bg-white px-4 lg:px-6">
-      <div className="flex items-center gap-3 text-sm text-gray-500">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E8DED2] bg-white px-3 sm:px-4 lg:h-[72px] lg:px-6">
+      <div className="flex min-w-0 items-center gap-3 lg:gap-5">
         <button
           type="button"
           onClick={onOpenMenu}
           aria-label="Abrir menú"
-          className="-ml-1 rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 lg:hidden"
+          className="-ml-1 rounded-lg p-1.5 text-[#7A6A5A] hover:bg-[#F6F1EA] lg:hidden"
         >
-          <Menu size={20} />
+          <Menu size={22} />
         </button>
-        <span className="hidden text-gray-400 sm:inline">Panel</span>
-        <span className="mx-1.5 hidden text-gray-300 sm:inline">/</span>
-        <span className="font-semibold text-gray-900">{SECTION_LABEL[section] ?? section}</span>
+        <h1
+          className={`truncate text-[26px] font-extrabold uppercase leading-none text-[#1F1712] lg:text-[34px] ${
+            center ? "hidden sm:block" : ""
+          }`}
+          style={{ fontFamily: "var(--font-title)" }}
+        >
+          {SECTION_LABEL[section] ?? section}
+        </h1>
+        {center}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-4">
         {now && (
-          <span className="hidden whitespace-nowrap text-xs capitalize text-gray-400 sm:inline">
+          <span className="hidden whitespace-nowrap text-[14px] capitalize text-[#7A6A5A] md:inline">
             {fmtDateTime(now)}
           </span>
         )}
-        <div className="flex items-center gap-2.5 border-l border-gray-100 pl-4">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-900 text-[11px] font-bold text-white">
+        <div className="flex items-center gap-2.5 lg:border-l lg:border-[#E8DED2] lg:pl-4">
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#17110D] text-[13px] font-bold text-white"
+            title={user ? `${user.name} · ${ROLE_LABEL[user.role] ?? user.role}` : undefined}
+          >
             {initials}
           </div>
-          <div className="leading-tight">
-            <div className="text-[12px] font-semibold text-gray-800">{user?.name ?? "Madero Restó"}</div>
-            <div className="text-[10.5px] text-gray-400">
+          <div className="hidden leading-tight xl:block">
+            <div className="text-[13px] font-semibold text-[#1F1712]">{user?.name ?? "Madero Restó"}</div>
+            <div className="text-[11.5px] text-[#7A6A5A]">
               {user ? ROLE_LABEL[user.role] ?? user.role : "gestión interna"}
             </div>
           </div>
@@ -104,9 +122,9 @@ export function AdminHeader({ section, onOpenMenu }: { section: Section; onOpenM
             onClick={logout}
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            className="rounded-lg p-2 text-[#A8957F] hover:bg-[#F6F1EA] hover:text-[#1F1712]"
           >
-            <LogOut size={16} />
+            <LogOut size={18} />
           </button>
         </div>
       </div>

@@ -1,28 +1,37 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
-
+/* Estilo "Brasa claro" (Propuesta A): fondo crema cálido, menú lateral oscuro, naranja brasa
+   para lo principal. Letras: Work Sans para el texto y Big Shoulders Display para títulos y
+   números grandes (las dos se cargan en app/layout.tsx). */
 .admin-root {
-  --orange: #ff5a1f;
-  --orange-dark: #e8480f;
+  --orange: #f07a2b;
+  --orange-dark: #c45f1d;
+  --accent: #f07a2b;
+  --accent-soft: #fdebdd;
+  --on-accent: #1a0f08;
+  --ink: #17110d;
   --bar-dark: #58544c;
   --bar-dark-2: #4c4842;
-  --bg: #eef0ee;
+  --bg: #f6f1ea;
   --card: #ffffff;
-  --border: #e2e2df;
-  --text: #2c2c2a;
-  --text-dim: #767672;
-  --text-faint: #a3a29c;
+  --card-2: #fbf7f1;
+  --border: #e8ded2;
+  --text: #1f1712;
+  --text-dim: #7a6a5a;
+  --text-faint: #a8957f;
   --green: #79d1a0;
-  --green-dark: #4bb87e;
+  --green-dark: #2e9e5b;
+  --amber: #c98a0b;
+  --amber-bg: #fbf1dc;
   --blue-bg: #e9f1fc;
   --blue-text: #3b6fd1;
-  --red: #e5533d;
-  --red-bg: #fdeceb;
+  --red: #c93838;
+  --red-bg: #fbeaea;
+  --font-title: "Big Shoulders Display", "Arial Narrow", sans-serif;
 
   height: 100vh;
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font-family: "Inter", sans-serif;
+  font-family: "Work Sans", system-ui, sans-serif;
   display: flex;
   flex-direction: row;
 }
@@ -65,7 +74,7 @@
 }
 .zone-tab.active {
   color: #fff;
-  background: #18181b;
+  background: var(--ink);
 }
 
 .main-wrap {
@@ -116,8 +125,8 @@
   color: var(--text-faint);
 }
 .mesa-tile.ocupada {
-  background: #18181b;
-  border-color: #18181b;
+  background: var(--ink);
+  border-color: var(--ink);
 }
 .mesa-tile.ocupada .mesa-num {
   color: #fff;
@@ -153,7 +162,7 @@
   position: absolute;
   top: -8px;
   right: -8px;
-  background: #18181b;
+  background: var(--ink);
   color: #fff;
   border-radius: 999px;
   padding: 3px 8px;
@@ -164,7 +173,7 @@
 }
 .mesa-tile.ocupada .mesa-badge {
   background: #fff;
-  color: #18181b;
+  color: var(--ink);
 }
 
 .side-panel {
@@ -237,7 +246,7 @@
   transition: background 0.12s ease, color 0.12s ease;
 }
 .cat-tab.active {
-  background: #18181b;
+  background: var(--ink);
   color: #fff;
 }
 
@@ -260,7 +269,7 @@
   transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.1s ease;
 }
 .product-btn:hover {
-  border-color: #18181b;
+  border-color: var(--ink);
   transform: translateY(-1px);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
 }
@@ -669,7 +678,7 @@
   text-align: right;
 }
 .m-new-btn {
-  background: #18181b;
+  background: var(--ink);
   color: #fff;
   border: none;
   padding: 10px 18px;
@@ -824,7 +833,7 @@
     z-index: 50;
     align-items: center;
     justify-content: space-between;
-    background: #18181b;
+    background: var(--ink);
     color: #fff;
     border: none;
     border-radius: 14px;
@@ -1352,8 +1361,8 @@
   border-color: #c9c8c2;
 }
 .prod-tab.active {
-  background: #18181b;
-  border-color: #18181b;
+  background: var(--ink);
+  border-color: var(--ink);
   color: #fff;
 }
 .prod-tab-count {
@@ -1474,8 +1483,8 @@
   font-size: 11.5px;
 }
 .sales-table.active {
-  background: #18181b;
-  border-color: #18181b;
+  background: var(--ink);
+  border-color: var(--ink);
   color: #fff;
 }
 .sales-table.active small {
@@ -1887,4 +1896,453 @@
 .ti-extra-mark {
   color: var(--accent, #ff5a1f);
   font-weight: 800;
+}
+
+/* ───────────────────────── Estilo "Brasa claro" (Propuesta A) ─────────────────────────
+   Va al final para pisar las reglas viejas de arriba sin tocarlas una por una. */
+
+/* Selector Salón / Terraza (va en la barra de arriba). */
+.seg {
+  display: inline-flex;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+}
+.seg-btn {
+  height: 36px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg-btn:hover {
+  color: var(--text);
+}
+.seg-btn.active {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Plano de mesas */
+.floor {
+  padding: 22px 24px;
+}
+.mesas-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.mesas-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.mesas-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.mesas-grid {
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 12px;
+}
+.mesa-tile {
+  min-height: 118px;
+  padding: 12px 8px;
+  border-radius: 18px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  gap: 3px;
+  box-shadow: none;
+}
+.mesa-tile:hover {
+  box-shadow: 0 10px 22px rgba(31, 23, 18, 0.08);
+}
+.mesa-num {
+  font-family: var(--font-title);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 0.95;
+  color: var(--text);
+}
+.mesa-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--green-dark);
+}
+.mesa-detail {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mesa-who {
+  font-size: 12px;
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+/* Ocupada: naranja lleno. */
+.mesa-tile.ocupada {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.mesa-tile.ocupada .mesa-num,
+.mesa-tile.ocupada .mesa-label,
+.mesa-tile.ocupada .mesa-detail,
+.mesa-tile.ocupada .mesa-who {
+  color: var(--on-accent);
+}
+/* Pidió la cuenta / cobrando: borde dorado, se ve de lejos. */
+.mesa-tile.atencion,
+.mesa-tile.cobrando {
+  background: var(--card);
+  border: 2.5px solid var(--amber);
+  animation: none;
+}
+.mesa-tile.atencion .mesa-label,
+.mesa-tile.cobrando .mesa-label {
+  color: var(--amber);
+}
+.mesa-tile.atencion {
+  animation: pulseCuenta 1.8s ease-in-out infinite;
+}
+@keyframes pulseCuenta {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(201, 138, 11, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(201, 138, 11, 0.16);
+  }
+}
+/* La mesa abierta en el panel de la derecha. */
+.mesa-tile.selected {
+  outline: 3px solid var(--ink);
+  outline-offset: 0;
+}
+
+/* Panel del pedido */
+.side-panel {
+  background: var(--card);
+  border-left: 1px solid var(--border);
+  box-shadow: none;
+}
+.op-header {
+  padding: 16px 18px 12px;
+  border-bottom: none;
+  align-items: flex-start;
+}
+.op-title {
+  font-family: var(--font-title);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.op-sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+.op-edit {
+  height: 40px;
+  padding: 0 14px;
+  gap: 7px;
+  border-radius: 10px;
+  border-color: var(--border);
+  background: var(--card-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.op-edit svg {
+  width: 16px;
+  height: 16px;
+}
+.op-edit:hover,
+.op-close:hover {
+  background: var(--accent-soft);
+}
+.op-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--card-2);
+  border-color: var(--border);
+}
+.prod-search .caja-input {
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  font-size: 15px;
+  padding-left: 14px;
+}
+.prod-search .caja-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.catalog-toggle {
+  height: 40px;
+  border-radius: 10px;
+  border-color: var(--border);
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 600;
+}
+.catalog-toggle:hover {
+  background: var(--card-2);
+}
+.cat-tab {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.cat-tab.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--orange-dark);
+}
+.product-btn {
+  border-color: var(--border);
+  border-radius: 12px;
+  min-height: 58px;
+}
+.product-btn:hover {
+  border-color: var(--accent);
+}
+.p-name {
+  font-size: 13px;
+}
+.p-price {
+  font-size: 12.5px;
+  color: var(--orange-dark);
+}
+.ticket-title {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+.ticket-item {
+  padding: 8px 0;
+  gap: 12px;
+}
+.ticket-item-wrap,
+.ticket-item-wrap:last-child {
+  border-bottom: none;
+}
+.qty-ctrl {
+  gap: 8px;
+  background: transparent;
+  padding: 0;
+}
+.qty-ctrl button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  font-size: 17px;
+  color: var(--text);
+}
+.qty-ctrl button:hover {
+  background: var(--accent-soft);
+}
+.qty-ctrl .qty-value {
+  width: auto;
+  min-width: 22px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+}
+.ti-name {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.ti-price {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ti-note {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+/* Agregado (medallón extra…) debajo de su producto, en naranja. */
+.ticket-item-wrap.is-extra {
+  padding-left: 0;
+  background: transparent;
+}
+.ticket-item-wrap.is-extra .ticket-item {
+  padding: 0 0 6px 26px;
+}
+.ticket-item-wrap.is-extra .qty-ctrl button {
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+}
+.ticket-item-wrap.is-extra .qty-ctrl .qty-value {
+  height: 30px;
+  font-size: 13.5px;
+}
+.ticket-item-wrap.is-extra .ti-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--orange-dark);
+}
+.ticket-item-wrap.is-extra .ti-price {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.ti-extra-mark {
+  color: var(--orange-dark);
+}
+.notes-toggle {
+  height: 40px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.op-footer {
+  padding: 12px 18px 14px;
+  border-top: 1px solid var(--border);
+}
+.total-row {
+  margin-bottom: 12px;
+  align-items: baseline;
+}
+.tl-label {
+  font-size: 16px;
+  font-weight: 500;
+}
+.tl-value {
+  font-family: var(--font-title);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+.btn {
+  border-color: var(--border);
+  border-radius: 12px;
+  font-weight: 600;
+}
+.btn:hover {
+  background: var(--card-2);
+}
+.footer-actions {
+  gap: 8px;
+}
+.footer-actions .btn {
+  min-height: 52px;
+  padding: 8px 6px;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--card-2);
+}
+.footer-actions .btn svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+.footer-actions .btn.btn-cocina {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--orange-dark);
+}
+.footer-actions .btn.btn-cocina:hover {
+  background: #fbdcc4;
+}
+.footer-actions .btn-cobrar,
+.footer-actions .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.footer-actions .btn-cobrar {
+  min-height: 62px;
+  border-radius: 14px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.btn-primary:hover,
+.footer-actions .btn-cobrar:hover {
+  background: #e06c1f;
+}
+.op-cancel {
+  text-decoration: none;
+  font-size: 14px;
+}
+.op-cancel:hover {
+  text-decoration: underline;
+}
+.empty-hint {
+  font-size: 15px;
+}
+
+/* Panel angosto (pantallas medianas): Editar / Mover quedan solo con el ícono. */
+@media (max-width: 1240px) {
+  .op-edit-label {
+    display: none;
+  }
+  .op-edit {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+@media (max-width: 900px) {
+  .mesa-detail,
+  .mesa-who {
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .mesas-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 10px;
+  }
+  .mesa-tile {
+    min-height: 104px;
+  }
+  .mesa-num {
+    font-size: 38px;
+  }
+  .floor {
+    padding: 14px;
+  }
 }
