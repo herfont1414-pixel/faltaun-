@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { CategoryFilter, iconFor } from "@/components/menu/category-filter";
+import { isExtraProduct } from "@/lib/extras";
 import { MenuRow } from "@/components/menu/menu-row";
 import { MenuModal } from "@/components/menu/menu-modal";
 import { Highlights } from "@/components/menu/highlights";
@@ -14,7 +15,12 @@ interface MenuSectionProps {
   highlights?: MenuHighlights | null;
 }
 
-export function MenuSection({ items, highlights }: MenuSectionProps) {
+export function MenuSection({ items: allItems, highlights }: MenuSectionProps) {
+  // Los extras (doble carne, salsa extra…) no van como platos sueltos: se eligen dentro de la ficha
+  // de cada producto de su misma categoría.
+  const items = useMemo(() => allItems.filter((i) => !isExtraProduct(i.name)), [allItems]);
+  const extrasFor = (product: MenuItem) =>
+    allItems.filter((i) => isExtraProduct(i.name) && i.inStock && i.category === product.category && i.id !== product.id);
   const categories = useMemo(() => Array.from(new Set(items.map((item) => item.category))), [items]);
   const [activeCategory, setActiveCategory] = useState<string>(categories[0] ?? "Todos");
   const [query, setQuery] = useState("");
@@ -86,7 +92,7 @@ export function MenuSection({ items, highlights }: MenuSectionProps) {
       {!q && <Highlights popular={popular} special={special} onSelect={setSelectedItem} />}
 
       <div className="px-5">
-        <h2 className="font-display text-2xl text-stone-50">Explorá nuestro menú</h2>
+        <h2 className="font-display text-[32px] uppercase leading-none text-stone-100">Explorá nuestro menú</h2>
         <p className="mt-1 text-sm text-stone-400">Elegí una categoría para ver la carta.</p>
 
         <div className="relative mt-4">
@@ -96,7 +102,7 @@ export function MenuSection({ items, highlights }: MenuSectionProps) {
             ref={searchRef}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar en el menú..."
-            className="w-full rounded-full border border-white/10 bg-base-card py-2.5 pl-10 pr-4 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+            className="w-full rounded-full border border-line bg-base-card py-2.5 pl-10 pr-4 text-sm text-stone-100 outline-none placeholder:text-stone-500"
           />
         </div>
       </div>
@@ -114,16 +120,16 @@ export function MenuSection({ items, highlights }: MenuSectionProps) {
             }}
             data-category={group.category}
           >
-            <div className="sticky top-[69px] z-20 border-b border-white/5 bg-base px-5 py-3">
-              <h3 className="font-display text-xl text-stone-50">
+            <div className="sticky top-[69px] z-20 border-b border-line bg-base px-5 pb-1.5 pt-2.5">
+              <h3 className="font-display text-[40px] uppercase leading-none tracking-[0.01em] text-ember">
                 {(() => {
                   const HeaderIcon = iconFor(group.category);
-                  return <HeaderIcon className="mr-2.5 inline-block h-6 w-6 align-[-4px] text-ember" strokeWidth={1.6} />;
+                  return <HeaderIcon className="mr-2.5 inline-block h-7 w-7 align-[-3px] text-ember" strokeWidth={1.6} />;
                 })()}
                 {group.category}
               </h3>
             </div>
-            <div className="flex flex-col gap-2 px-5 pb-4 pt-3">
+            <div className="flex flex-col px-5 pb-5 pt-1">
               {group.items.map((item) => (
                 <MenuRow key={item.id} item={item} onSelect={setSelectedItem} popular={popularIds.has(item.id)} />
               ))}
@@ -138,7 +144,7 @@ export function MenuSection({ items, highlights }: MenuSectionProps) {
         )}
       </div>
 
-      {selectedItem && <MenuModal item={selectedItem} onClose={() => setSelectedItem(null)} />}
+      {selectedItem && <MenuModal item={selectedItem} extras={extrasFor(selectedItem)} onClose={() => setSelectedItem(null)} />}
     </section>
   );
 }

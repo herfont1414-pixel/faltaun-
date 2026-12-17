@@ -51,10 +51,14 @@ export function CategoryFilter({ categories, active, onChange }: CategoryFilterP
             type="button"
             onClick={() => onChange(category)}
             aria-current={category === active ? "true" : undefined}
-            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-gradient-to-b from-base-card to-base px-2 py-4 text-center transition hover:border-ember/40 active:scale-[0.97]"
+            className={`flex flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-4 text-center transition active:scale-[0.97] ${
+              category === active
+                ? "border-stone-100 bg-stone-100 text-[#17110D]"
+                : "border-line bg-base-card text-stone-100 hover:border-ember/40"
+            }`}
           >
-            <Icon className="h-8 w-8 text-ember" strokeWidth={1.4} />
-            <span className="text-[12.5px] font-medium leading-tight text-stone-100">{category}</span>
+            <Icon className={`h-8 w-8 ${category === active ? "text-ember-deep" : "text-ember"}`} strokeWidth={1.4} />
+            <span className="text-[12.5px] font-semibold leading-tight">{category}</span>
           </button>
         );
       })}

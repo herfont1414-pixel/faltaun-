@@ -1,4 +1,5 @@
 import { getPool } from "@/lib/admin/db";
+import { isExtraProduct, nextItemSeq } from "@/lib/extras";
 import { cached } from "@/lib/admin/read-cache";
 import { insertWithInbox, isPcOnline } from "@/lib/admin/sync";
 import type { DbClient } from "@/lib/admin/db";
@@ -333,16 +334,21 @@ async function createPosOrderForWeb(
   );
   const orderId = rows[0].id;
 
+  // En el orden del pedido; cada extra (doble carne, salsa extra…) queda pegado al producto que
+  // va antes, igual que cuando se carga en el panel.
+  let lastMainId: string | null = null;
   for (const it of parseItems(web.items)) {
     const { rows: prodRows } = await client.query<{ id: number }>(
       "select id from gestion_products where name = $1",
       [it.name]
     );
-    await client.query(
-      `insert into gestion_order_items (order_id, product_name, price, qty, sent_to_kitchen, product_id, note)
-       values ($1, $2, $3, $4, true, $5, $6)`,
-      [orderId, it.name, it.price, it.qty, prodRows[0]?.id ?? null, cleanItemNote(it.note)]
+    const parentId: string | null = isExtraProduct(it.name) ? lastMainId : null;
+    const result: { rows: { id: string }[] } = await client.query<{ id: string }>(
+      `insert into gestion_order_items (order_id, product_name, price, qty, sent_to_kitchen, product_id, note, added_seq, parent_item_id)
+       values ($1, $2, $3, $4, true, $5, $6, $7, $8) returning id`,
+      [orderId, it.name, it.price, it.qty, prodRows[0]?.id ?? null, cleanItemNote(it.note), nextItemSeq(), parentId]
     );
+    if (!isExtraProduct(it.name)) lastMainId = result.rows[0] ? String(result.rows[0].id) : null;
   }
   await client.query("update gestion_web_orders set order_id = $2 where id = $1", [web.id, orderId]);
   return orderId;

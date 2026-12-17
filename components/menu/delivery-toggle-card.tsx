@@ -3,22 +3,13 @@
 import { useEffect, useState } from "react";
 import { Bike, ChevronDown, Clock, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/menu/cart-context";
+import { deliverySlots } from "@/lib/opening-hours";
 
 const DEFAULT_SLOT = { value: "lo_antes_posible", label: "Lo antes posible" };
 
+// Solo horarios dentro del horario real del local (ver lib/opening-hours.ts).
 function buildTimeSlots() {
-  const slots: { value: string; label: string }[] = [DEFAULT_SLOT];
-  const now = new Date();
-  const next = new Date(now);
-  next.setMinutes(Math.ceil(next.getMinutes() / 30) * 30 + 30, 0, 0);
-  for (let i = 0; i < 6; i++) {
-    const slot = new Date(next.getTime() + i * 30 * 60 * 1000);
-    slots.push({
-      value: slot.toISOString(),
-      label: slot.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }),
-    });
-  }
-  return slots;
+  return [DEFAULT_SLOT, ...deliverySlots()];
 }
 
 export function DeliveryToggleCard() {
@@ -35,13 +26,13 @@ export function DeliveryToggleCard() {
   const tab = (active: boolean) =>
     `flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left transition ${
       active
-        ? "bg-gradient-to-r from-ember to-ember-soft text-base shadow-lg shadow-ember/20"
-        : "text-stone-300 hover:bg-white/5"
+        ? "bg-ember text-base"
+        : "text-stone-300 hover:bg-base-raised"
     }`;
 
   return (
     <div className="relative z-10 mx-auto mt-2 max-w-3xl px-5">
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-base-card p-1.5">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-line-strong bg-base-card p-1">
         <button type="button" onClick={() => setFulfillment("delivery")} className={tab(fulfillment === "delivery")}>
           <Bike className="h-6 w-6 shrink-0" strokeWidth={1.6} />
           <span>
@@ -65,7 +56,7 @@ export function DeliveryToggleCard() {
           value={scheduledTime}
           onChange={(e) => setScheduledTime(e.target.value)}
           aria-label="Horario de entrega"
-          className="w-full appearance-none rounded-xl border border-white/10 bg-base-card py-3 pl-10 pr-9 text-sm text-stone-100 outline-none"
+          className="w-full appearance-none rounded-xl border border-line bg-base-card py-3 pl-10 pr-9 text-sm text-stone-100 outline-none"
         >
           {slots.map((slot) => (
             <option key={slot.value} value={slot.value} className="bg-base-card">

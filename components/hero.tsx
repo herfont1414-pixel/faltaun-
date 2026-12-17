@@ -17,7 +17,7 @@ export function Hero() {
           // eslint-disable-next-line @next/next/no-img-element -- URL externa configurable por env, sin dominio fijo para next/image
           <img src={HERO_IMAGE} alt="" className="h-full w-full object-cover" />
         ) : (
-          <div className="h-full w-full bg-[radial-gradient(ellipse_at_50%_0%,rgba(217,123,63,0.22),#0d0b0a_68%)]" />
+          <div className="h-full w-full bg-[radial-gradient(ellipse_at_50%_0%,rgba(240,122,43,0.22),#17110D_68%)]" />
         )}
         <div className={HERO_IMAGE ? "absolute inset-0 bg-black/65" : "absolute inset-0 bg-black/20"} />
       </div>

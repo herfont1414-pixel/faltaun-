@@ -18,22 +18,27 @@ describe("contacto al final del menú", () => {
     expect(html).toContain("Seguir en Instagram");
   });
 
-  it("WhatsApp abre una conversación directa con 543755589363, sin mensaje predefinido", () => {
-    expect(html).toContain('href="https://wa.me/543755589363"');
+  it("WhatsApp: mientras no carga el número de Configuración, abre una conversación con el de respaldo, sin mensaje predefinido", () => {
+    expect(html).toContain('href="https://wa.me/5493755300822"');
     expect(html).not.toContain("?text=");
-    expect(html).toContain("+54 3755 589363");
+    expect(html).toContain("+54 3755 300822");
     expect(html).toContain("Hablar por WhatsApp");
   });
 
   it("los enlaces son externos y seguros, y el pie dice Madero Restó", () => {
-    expect(html.match(/target="_blank"/g)).toHaveLength(2);
-    expect(html.match(/rel="noopener noreferrer"/g)).toHaveLength(2);
+    expect(html.match(/target="_blank"/g)).toHaveLength(3);
+    expect(html.match(/rel="noopener noreferrer"/g)).toHaveLength(3);
     expect(html).toContain("Madero Restó");
     expect(html).toContain("Buena comida, mejores momentos");
   });
 
-  it("no inventa otros datos de contacto (dirección, horarios, teléfonos)", () => {
-    expect(html).not.toMatch(/Av\.|Calle|Horario|tel:/i);
-    expect(html.match(/href="/g)).toHaveLength(2);
+  it("muestra los horarios reales del local y el link a la ubicación en Google Maps", () => {
+    expect(html).toContain("Horarios");
+    expect(html).toContain("Lun: cerrado");
+    expect(html).toContain("Vie y Sáb: 19 a 02 h");
+    expect(html).toContain("Dónde estamos");
+    expect(html).toContain("query=-27.3740768,-54.7444737");
+    expect(html).toContain("Cómo llegar");
+    expect(html.match(/href="/g)).toHaveLength(3);
   });
 });

@@ -132,7 +132,7 @@ export function OrderHistoryModal({ onClose }: { onClose: () => void }) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Tu WhatsApp"
-              className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+              className="w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
             <button
               type="button"
@@ -154,7 +154,7 @@ export function OrderHistoryModal({ onClose }: { onClose: () => void }) {
             ) : (
               <div className="space-y-3">
                 {orders.map((o) => (
-                  <div key={o.id} className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div key={o.id} className="rounded-xl border border-line bg-white/[0.02] p-3">
                     <div className="flex items-center justify-between text-xs text-stone-500">
                       <span className="flex items-center gap-1">
                         <Clock3 className="h-3 w-3" /> {fmtDate(o.createdAt)}
@@ -209,7 +209,7 @@ export function OrderHistoryModal({ onClose }: { onClose: () => void }) {
                         </div>
                       ))}
                     </div>
-                    <div className="mt-2 flex items-center justify-between border-t border-white/5 pt-2 text-sm">
+                    <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-sm">
                       <span className="text-stone-400">
                         {o.fulfillment === "delivery" ? "Delivery" : "Retiro en el local"}
                       </span>

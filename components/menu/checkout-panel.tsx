@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { ITEM_NOTE_MAX, useCart } from "@/components/menu/cart-context";
+import { ITEM_NOTE_MAX, useCart, orderedCartItems } from "@/components/menu/cart-context";
 import { buildOrderWhatsAppLink } from "@/lib/whatsapp";
 import { useBusinessConfig } from "@/lib/use-business-config";
 import { playSfx, unlockAudio } from "@/lib/sound";
@@ -115,6 +115,10 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
           : 0
         : zones.find((z) => z.name === zoneName)?.cost ?? 0;
   const resolvedZone = byDistance ? (quote?.status === "ok" ? quote.zoneName : null) : zoneName || null;
+  // Mientras no se sabe el envío (falta la dirección o la zona) no se muestra "$0": se aclara que
+  // se calcula, así el total no parece el final.
+  const shippingKnown =
+    fulfillment !== "delivery" || (byDistance ? quote?.status === "ok" : !!zoneName);
   const grandTotal = total + shippingCost;
   const transferAlias = businessConfig?.transferAlias?.trim() ?? "";
 
@@ -180,7 +184,8 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
         customerName: name,
         customerPhone: phone,
         notes: fullNotes,
-        items: items.map((it) => ({ name: it.name, qty: it.qty, note: it.note || undefined })),
+        // Cada producto seguido de sus extras: así llegan pegados a ese producto en la comanda.
+        items: orderedCartItems(items).map((it) => ({ name: it.name, qty: it.qty, note: it.note || undefined })),
         fulfillment,
         paymentMethod: payMethod,
         cashGiven: cashNumber,
@@ -207,7 +212,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
 
     const waLink = buildOrderWhatsAppLink({
       customerName: name.trim(),
-      items,
+      items: orderedCartItems(items).map((it) => (it.parentKey ? { ...it, name: `+ ${it.name.replace(/[()]/g, "").trim()}` } : it)),
       fulfillment,
       address: fulfillment === "delivery" ? address : null,
       zone: fulfillment === "delivery" ? resolvedZone : null,
@@ -248,7 +253,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
             avisamos el tiempo de espera por ahí mismo. ¡Gracias!
           </p>
           {payMethod === "transferencia" && transferAlias && (
-            <div className="mt-4 rounded-lg border border-white/10 p-3 text-left">
+            <div className="mt-4 rounded-lg border border-line p-3 text-left">
               <p className="text-xs text-stone-400">Para terminar, transferí ${sentTotal.toLocaleString("es-AR")} al alias:</p>
               <p className="mt-1 text-lg font-semibold text-stone-50">{transferAlias}</p>
               {businessConfig?.transferHolder && (
@@ -258,7 +263,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
               <button
                 type="button"
                 onClick={copyAlias}
-                className="mt-3 w-full rounded-lg border border-white/10 px-3 py-2 text-sm font-medium text-stone-200 hover:border-white/25"
+                className="mt-3 w-full rounded-lg border border-line px-3 py-2 text-sm font-medium text-stone-200 hover:border-ember/40"
               >
                 {copied ? "¡Alias copiado!" : "Copiar alias"}
               </button>
@@ -282,8 +287,8 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
       ) : (
         <>
           <div className="mb-4 space-y-2">
-            {items.map((it) => (
-              <div key={it.key} className="text-sm">
+            {orderedCartItems(items).map((it) => (
+              <div key={it.key} className={`text-sm ${it.parentKey ? "pl-6" : ""}`}>
               <div className="flex items-center gap-3">
                 <div className="qty-ctrl flex items-center gap-1 rounded-lg bg-white/5 p-1">
                   <button
@@ -302,13 +307,16 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                     +
                   </button>
                 </div>
-                <span className="flex-1 text-stone-200">{it.name}</span>
+                <span className="flex-1 text-stone-200">
+                  {it.parentKey && <span className="text-ember">+ </span>}
+                  {it.parentKey ? it.name.replace(/[()]/g, "").trim() : it.name}
+                </span>
                 <span className="font-medium text-stone-300">
                   ${(it.price * it.qty).toLocaleString("es-AR")}
                 </span>
               </div>
               {/* Aclaración del producto: se ve debajo y se puede agregar o cambiar acá mismo. */}
-              {editingNote === it.key ? (
+              {it.parentKey ? null : editingNote === it.key ? (
                 <input
                   autoFocus
                   defaultValue={it.note}
@@ -337,14 +345,12 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
             ))}
           </div>
 
-          <div className="mb-4 flex gap-2">
+          <div className="mb-4 flex gap-1 rounded-full border border-line-strong bg-base p-1">
             <button
               type="button"
               onClick={() => setFulfillment("retiro")}
-              className={`flex-1 rounded-full border px-3 py-2 text-sm font-medium transition ${
-                fulfillment === "retiro"
-                  ? "border-ember bg-ember text-base"
-                  : "border-white/10 text-stone-300 hover:border-white/25"
+              className={`flex-1 rounded-full px-3 py-2 text-sm font-semibold transition ${
+                fulfillment === "retiro" ? "bg-ember text-base" : "text-stone-300 hover:bg-base-raised"
               }`}
             >
               Retirar en el local
@@ -352,10 +358,8 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
             <button
               type="button"
               onClick={() => setFulfillment("delivery")}
-              className={`flex-1 rounded-full border px-3 py-2 text-sm font-medium transition ${
-                fulfillment === "delivery"
-                  ? "border-ember bg-ember text-base"
-                  : "border-white/10 text-stone-300 hover:border-white/25"
+              className={`flex-1 rounded-full px-3 py-2 text-sm font-semibold transition ${
+                fulfillment === "delivery" ? "bg-ember text-base" : "text-stone-300 hover:bg-base-raised"
               }`}
             >
               Delivery
@@ -368,13 +372,13 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Tu nombre"
-              className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+              className="w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Tu WhatsApp (ej: 5493751123456)"
-              className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+              className="w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
 
             {fulfillment === "delivery" && (
@@ -383,7 +387,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Dirección de entrega (calle y número)"
-                  className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+                  className="w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
                 />
                 {byDistance ? (
                   <div>
@@ -393,9 +397,9 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                       onChange={setPoint}
                       origin={distance.origin}
                       rings={distance.rings?.map((r) => r.maxKm)}
-                      buttonClassName="w-full rounded-lg border border-white/10 px-3 py-2.5 text-sm font-medium text-stone-200 transition hover:border-white/25 disabled:opacity-50"
+                      buttonClassName="w-full rounded-lg border border-line px-3 py-2.5 text-sm font-medium text-stone-200 transition hover:border-ember/40 disabled:opacity-50"
                       hintClassName="px-1 pt-1 text-xs text-stone-500"
-                      listClassName="mt-1 overflow-hidden rounded-lg border border-white/10 bg-base-card text-sm"
+                      listClassName="mt-1 overflow-hidden rounded-lg border border-line bg-base-card text-sm"
                       itemClassName="block w-full px-3 py-2 text-left text-stone-200 hover:bg-white/5"
                     />
                     {quote?.status === "ok" && (
@@ -423,7 +427,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                     <select
                       value={zoneName}
                       onChange={(e) => setZoneName(e.target.value)}
-                      className="w-full rounded-lg border border-white/10 bg-base-card px-3 py-2.5 text-sm text-stone-100 outline-none"
+                      className="w-full rounded-lg border border-line bg-base-card px-3 py-2.5 text-sm text-stone-100 outline-none"
                     >
                       <option value="">Elegí tu zona</option>
                       {zones.map((z) => (
@@ -449,7 +453,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                   className={`flex-1 rounded-full border px-3 py-2 text-sm font-medium transition ${
                     payMethod === "efectivo"
                       ? "border-ember bg-ember text-base"
-                      : "border-white/10 text-stone-300 hover:border-white/25"
+                      : "border-line text-stone-300 hover:border-ember/40"
                   }`}
                 >
                   Efectivo
@@ -464,7 +468,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                     className={`flex-1 rounded-full border px-3 py-2 text-sm font-medium transition ${
                       payMethod === "transferencia"
                         ? "border-ember bg-ember text-base"
-                        : "border-white/10 text-stone-300 hover:border-white/25"
+                        : "border-line text-stone-300 hover:border-ember/40"
                     }`}
                   >
                     Transferencia
@@ -485,7 +489,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                     value={cashGiven}
                     onChange={(e) => setCashGiven(e.target.value)}
                     placeholder="¿Con cuánto pagás? (opcional, para llevarte el vuelto justo)"
-                    className="mt-2 w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+                    className="mt-2 w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
                   />
                   {cashGiven.trim() !== "" && Number(cashGiven) >= grandTotal && (
                     <p className="mt-1 px-1 text-xs text-ember-soft">
@@ -495,7 +499,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                 </div>
               )}
               {payMethod === "transferencia" && transferAlias && (
-                <div className="mt-2 rounded-lg border border-white/10 p-3">
+                <div className="mt-2 rounded-lg border border-line p-3">
                   <p className="text-xs text-stone-400">
                     Transferí ${grandTotal.toLocaleString("es-AR")} al alias:
                   </p>
@@ -504,7 +508,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
                     <button
                       type="button"
                       onClick={copyAlias}
-                      className="rounded-lg border border-white/10 px-2.5 py-1 text-xs text-stone-200 hover:border-white/25"
+                      className="rounded-lg border border-line px-2.5 py-1 text-xs text-stone-200 hover:border-ember/40"
                     >
                       {copied ? "¡Copiado!" : "Copiar"}
                     </button>
@@ -524,11 +528,11 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Notas (opcional)"
               rows={2}
-              className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
+              className="w-full rounded-lg border border-line bg-transparent px-3 py-2.5 text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
           </div>
 
-          <div className="mt-4 space-y-1 border-t border-white/10 pt-3 text-sm">
+          <div className="mt-4 space-y-1 border-t border-line pt-3 text-sm">
             <div className="flex justify-between text-stone-400">
               <span>Subtotal</span>
               <span>${total.toLocaleString("es-AR")}</span>
@@ -536,11 +540,11 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
             {fulfillment === "delivery" && (
               <div className="flex justify-between text-stone-400">
                 <span>Envío</span>
-                <span>${shippingCost.toLocaleString("es-AR")}</span>
+                <span>{shippingKnown ? `$${shippingCost.toLocaleString("es-AR")}` : "a calcular"}</span>
               </div>
             )}
             <div className="flex justify-between font-semibold text-stone-100">
-              <span>Total</span>
+              <span>{shippingKnown ? "Total" : "Total sin envío"}</span>
               <span>${grandTotal.toLocaleString("es-AR")}</span>
             </div>
           </div>
@@ -548,7 +552,7 @@ export function CheckoutPanel({ onClose }: CheckoutPanelProps) {
           {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
 
           {ordersClosed && (
-            <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            <p className="mt-3 rounded-xl border border-line-ember bg-base-raised px-3 py-2 text-xs text-stone-100">
               Ahora el local no está recibiendo pedidos. Podés ver el menú y reservar una mesa; los pedidos se abren cuando el local está atendiendo.
             </p>
           )}

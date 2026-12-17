@@ -13,15 +13,20 @@ import type { MenuItem } from "@/lib/types";
 
 interface MenuModalProps {
   item: MenuItem;
+  // Agregados que se pueden sumar a este producto (doble carne, salsa extra…).
+  extras?: MenuItem[];
   onClose: () => void;
 }
 
-export function MenuModal({ item, onClose }: MenuModalProps) {
+export function MenuModal({ item, extras = [], onClose }: MenuModalProps) {
   const { addItem } = useCart();
   const businessConfig = useBusinessConfig();
   const [added, setAdded] = useState(false);
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState("");
+  const [chosen, setChosen] = useState<string[]>([]);
+  const chosenExtras = extras.filter((e) => chosen.includes(e.id));
+  const unitPrice = item.price + chosenExtras.reduce((s, e) => s + e.price, 0);
   const Icon = iconFor(item.category);
   const description = item.description?.trim();
 
@@ -35,7 +40,7 @@ export function MenuModal({ item, onClose }: MenuModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={item.name}
-        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-base-card shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line bg-base-card shadow-2xl sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5">
@@ -75,6 +80,33 @@ export function MenuModal({ item, onClose }: MenuModalProps) {
               </span>
             )}
           </div>
+          {item.inStock && extras.length > 0 && (
+            <fieldset className="mt-5">
+              <legend className="text-sm font-medium text-stone-300">Agregados</legend>
+              <div className="mt-2 space-y-2">
+                {extras.map((extra) => {
+                  const on = chosen.includes(extra.id);
+                  return (
+                    <label
+                      key={extra.id}
+                      className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-1.5 text-[15px] transition ${
+                        on ? "border-ember bg-base-raised text-stone-100" : "border-line bg-base text-stone-200"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => setChosen((c) => (on ? c.filter((id) => id !== extra.id) : [...c, extra.id]))}
+                        className="h-6 w-6 shrink-0 accent-[#F07A2B]"
+                      />
+                      <span className="flex-1">{extra.name.replace(/[()]/g, "")}</span>
+                      <span className="font-semibold text-ember">+${extra.price.toLocaleString("es-AR")}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           {item.inStock && (
             <label className="mt-5 block">
               <span className="text-sm font-medium text-stone-300">¿Algo para agregar o quitar?</span>
@@ -85,18 +117,18 @@ export function MenuModal({ item, onClose }: MenuModalProps) {
                 maxLength={ITEM_NOTE_MAX}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Ej: sin tomate, sin cebolla, bien cocida"
-                className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-stone-100 outline-none placeholder:text-stone-500 focus:border-ember/60"
+                className="mt-2 w-full rounded-xl border border-line bg-white/[0.03] px-4 py-3 text-sm text-stone-100 outline-none placeholder:text-stone-500 focus:border-ember/60"
               />
             </label>
           )}
         </div>
 
-        <div className="shrink-0 border-t border-white/10 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+        <div className="shrink-0 border-t border-line px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
           {item.inStock ? (
             <>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-stone-300">Cantidad</span>
-                <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
+                <div className="flex items-center gap-1 rounded-full border border-line bg-white/[0.03] p-1">
                   <button
                     type="button"
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -119,7 +151,8 @@ export function MenuModal({ item, onClose }: MenuModalProps) {
               <button
                 type="button"
                 onClick={() => {
-                  addItem(item.name, item.price, qty, note);
+                  const key = addItem(item.name, item.price, qty, note);
+                  for (const extra of chosenExtras) addItem(extra.name, extra.price, qty, "", key);
                   playSfx("add");
                   setAdded(true);
                   setTimeout(onClose, 500);
@@ -127,11 +160,11 @@ export function MenuModal({ item, onClose }: MenuModalProps) {
                 className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ember px-5 text-[15px] font-semibold text-base shadow-lg shadow-ember/20 transition hover:bg-ember-soft active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.5} />
-                {added ? "¡Agregado!" : `Agregar al carrito · $${(item.price * qty).toLocaleString("es-AR")}`}
+                {added ? "¡Agregado!" : `Agregar al carrito · $${(unitPrice * qty).toLocaleString("es-AR")}`}
               </button>
             </>
           ) : (
-            <div className="flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-stone-400">
+            <div className="flex w-full items-center justify-center gap-2 rounded-full border border-line bg-white/5 px-5 py-3 text-sm font-medium text-stone-400">
               Sin stock por ahora
             </div>
           )}

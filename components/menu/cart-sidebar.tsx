@@ -9,7 +9,7 @@ export function CartSidebar() {
 
   return (
     <div className="hidden lg:sticky lg:top-4 lg:block">
-      <div className="rounded-2xl border border-white/5 bg-base-card p-5 shadow-sm">
+      <div className="rounded-2xl border border-line bg-base-card p-5 shadow-sm">
         {count === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-stone-500">
             <ShoppingBag className="h-8 w-8" strokeWidth={1.25} />
