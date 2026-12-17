@@ -15,6 +15,7 @@ import {
 } from "@/lib/admin/sync";
 import { popularProductNames } from "@/lib/menu";
 import { lanAddresses } from "@/lib/admin/lan";
+import { RESUMEN_SENT_KEY, buildResumenToSend, resumenDue } from "@/lib/admin/resumen-ventas";
 
 const HASH_PREFIX = "sync_hash:";
 const ACK_KEY = "sync_pending_ack";
@@ -35,6 +36,7 @@ export interface SyncOutcome {
   sentTables: string[];
   trackingSent: number;
   received: { web: number; reserva: number };
+  resumenSent?: string | null;
 }
 
 /**
@@ -45,7 +47,8 @@ export interface SyncOutcome {
 export async function syncOnce(
   db: Db,
   send: (request: SyncRequest) => Promise<SyncResponse>,
-  options: { now?: Date; popularNames?: string[]; cajaLanUrl?: string | null } = {}
+  // resumen: agregar una vez por día el resumen de ventas de la noche anterior. Sin él, nunca.
+  options: { now?: Date; popularNames?: string[]; cajaLanUrl?: string | null; resumen?: boolean } = {}
 ): Promise<SyncOutcome> {
   const now = options.now ?? new Date();
   const popular = options.popularNames ?? (await popularProductNames(db));
@@ -75,6 +78,10 @@ export async function syncOnce(
   for (const name of toSend) request.publish[name] = current[name];
   request.tracking = trackingChanged;
 
+  // Una vez por día, el resumen de ventas viaja en esta misma vuelta (sin pedidos extra a la nube).
+  const resumenJornada = options.resumen ? resumenDue(now, await readMeta(db, RESUMEN_SENT_KEY)) : null;
+  if (resumenJornada) request.resumenes = [await buildResumenToSend(resumenJornada, now)];
+
   const response = await send(request);
 
   // La nube lo recibió: recién ahora se recuerda qué se mandó.
@@ -83,11 +90,18 @@ export async function syncOnce(
     await writeMeta(db, TRACK_KEY, JSON.stringify(trackingNow));
   }
 
+  if (resumenJornada) await writeMeta(db, RESUMEN_SENT_KEY, resumenJornada);
+
   // Lo que bajó se guarda en la base de la PC y se confirma en la vuelta siguiente.
   const done = await applyInbox(db, response.inbox ?? { web: [], reserva: [] });
   await writeMeta(db, ACK_KEY, JSON.stringify(done));
 
-  return { sentTables: toSend, trackingSent: trackingChanged.length, received: { web: done.web.length, reserva: done.reserva.length } };
+  return {
+    sentTables: toSend,
+    trackingSent: trackingChanged.length,
+    received: { web: done.web.length, reserva: done.reserva.length },
+    resumenSent: resumenJornada,
+  };
 }
 
 function safeJson<T>(value: string | null): T | null {
@@ -146,7 +160,10 @@ export function startSyncLoop(getDb: () => Promise<Db>) {
       const db = await getDb();
       // El ranking de "más pedidos" es una consulta grande: se recalcula cada 5 minutos.
       if (!popularCache || Date.now() - popularCache.at > 300_000) popularCache = { at: Date.now(), names: await popularProductNames(db) };
-      status.last = await syncOnce(db, (request) => postToCloud(url!, token!, request), { popularNames: popularCache.names });
+      status.last = await syncOnce(db, (request) => postToCloud(url!, token!, request), {
+        popularNames: popularCache.names,
+        resumen: process.env.MADERO_RESUMEN?.trim() !== "0",
+      });
       status.lastOkAt = Date.now();
       status.lastError = null;
     } catch (error) {

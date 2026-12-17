@@ -14,7 +14,9 @@ import type { SyncRequest, SyncResponse } from "@/lib/admin/sync";
 import { syncOnce } from "@/lib/admin/sync-worker";
 import { createWebOrder, listWebOrdersByPhone, respondWebOrder, ensurePosOrderForWebOrder } from "@/lib/admin/web-orders";
 import { createReservation, listReservations } from "@/lib/admin/reservations";
-import { addItem, finalizeOrder, updateProduct } from "@/lib/admin/store";
+import { addItem, finalizeOrder, openTable, updateProduct } from "@/lib/admin/store";
+import { readResumenes } from "@/lib/admin/resumen-ventas";
+import { GET as resumenGet } from "@/app/api/resumen-ventas/route";
 import { addStamp, getLoyalty } from "@/lib/admin/loyalty";
 import { setMenuSpecial } from "@/lib/admin/menu-special";
 import { getMenuHighlights, getMenuItems } from "@/lib/menu";
@@ -355,6 +357,42 @@ describe("link fijo /caja (abrir la caja desde el celular aunque cambie su direc
   });
 });
 
+
+describe("resumen de ventas diario (PC → nube, sin pedidos extra)", () => {
+  it("la primera vuelta del día manda la noche anterior completa, una sola vez, sin datos de clientes", async () => {
+    const product = await onPc(async () => (await pc.query("select id, price from gestion_products order by id limit 1")).rows[0]);
+    await onPc(async () => {
+      await updateProduct(Number(product.id), { active: true, inStock: true, stockQty: null });
+      const order = await openTable(15, { customerName: "Cliente Secreto" });
+      await addItem(order.id, Number(product.id));
+      await finalizeOrder(order.id, [{ method: "efectivo", amount: Number(product.price) } as never], null, null);
+    });
+    // "Mañana" a las 19: la jornada de hoy ya es la noche anterior.
+    const tomorrow = new Date(Date.now() + 24 * 3600_000);
+    const first = await onPc(() => syncOnce(pc, send, { popularNames: [], resumen: true, now: tomorrow }));
+    expect(first.resumenSent).toBeTruthy();
+    const second = await onPc(() => syncOnce(pc, send, { popularNames: [], resumen: true, now: tomorrow }));
+    expect(second.resumenSent).toBeNull();
+
+    const [r] = await onCloud(() => readResumenes(cloud));
+    expect(r.jornada).toBe(first.resumenSent);
+    expect(r.parcial).toBe(false);
+    expect(r.ventas).toBeGreaterThanOrEqual(1);
+    expect(r.total).toBeGreaterThanOrEqual(Number(product.price));
+    expect(r.productos.length).toBeGreaterThan(0);
+    expect(JSON.stringify(r)).not.toContain("Cliente Secreto");
+  });
+
+  it("sin la opción, la PC no manda resumen", async () => {
+    const out = await onPc(() => syncOnce(pc, send, { popularNames: [], now: new Date(Date.now() + 3 * 24 * 3600_000) }));
+    expect(out.resumenSent).toBeNull();
+  });
+
+  it("la ruta del resumen no responde fuera de las direcciones protegidas de Vercel", async () => {
+    const res = await onCloud(() => resumenGet(new NextRequest("https://madero14.vercel.app/api/resumen-ventas")));
+    expect(res.status).toBe(404);
+  });
+});
 
 describe("la nube sin menú todavía", () => {
   it("no muestra el menú de ejemplo: queda vacío hasta que la PC lo mande", async () => {

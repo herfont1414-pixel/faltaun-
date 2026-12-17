@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildResumenVentas, isResumenHostAllowed } from "@/lib/admin/resumen-ventas";
+import { buildResumenVentas, isResumenHostAllowed, resumenDue } from "@/lib/admin/resumen-ventas";
 import type { SalesDay, SaleRow } from "@/lib/admin/sales-day";
 
 function sale(items: { name: string; qty: number; price: number }[], extra: Partial<SaleRow> = {}): SaleRow {
@@ -31,6 +31,17 @@ describe("resumen de ventas", () => {
     expect(json).not.toContain("Juan");
     expect(json).not.toContain("3755000000");
     expect(json).not.toContain("Calle 1");
+  });
+
+  it("le toca la noche anterior, una vez por jornada", () => {
+    // Jueves 17 a las 19:05 (22:05 UTC): la noche anterior es la del miércoles 16.
+    const at19 = new Date("2026-12-17T22:05:00.000Z");
+    expect(resumenDue(at19, null)).toBe("2026-12-16");
+    expect(resumenDue(at19, "2026-12-16")).toBeNull();
+    // Viernes 18 a la 1 de la madrugada todavía es la jornada del jueves 17: no se repite.
+    expect(resumenDue(new Date("2026-12-18T04:00:00.000Z"), "2026-12-16")).toBeNull();
+    // Viernes 18 a las 19: ahora le toca el jueves 17.
+    expect(resumenDue(new Date("2026-12-18T22:00:00.000Z"), "2026-12-16")).toBe("2026-12-17");
   });
 
   it("solo responde en las direcciones protegidas de Vercel", () => {

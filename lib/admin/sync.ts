@@ -16,6 +16,7 @@ import crypto from "node:crypto";
 import type { Db, DbClient } from "@/lib/admin/db";
 import { cached } from "@/lib/admin/read-cache";
 import { PC_ONLINE_WINDOW_MS, isCloudRole } from "@/lib/admin/role";
+import { storeResumenes, type ResumenVentas } from "@/lib/admin/resumen-ventas";
 
 export type Row = Record<string, unknown>;
 
@@ -99,6 +100,8 @@ export interface SyncRequest {
   publish: Record<string, Row[]>;
   // Estado de los pedidos web que cambió.
   tracking: Row[];
+  // Resumen de ventas del día (solo una vuelta por día; ver resumen-ventas.ts).
+  resumenes?: ResumenVentas[];
 }
 
 export interface SyncResponse {
@@ -327,6 +330,7 @@ export async function handleSync(db: Db, body: SyncRequest, now = Date.now()): P
   await applyAck(db, body.ack ?? { web: [], reserva: [] });
   if (body.publish && typeof body.publish === "object") await applyPublish(db, body.publish);
   if (Array.isArray(body.tracking) && body.tracking.length > 0) await applyTracking(db, body.tracking);
+  if (Array.isArray(body.resumenes) && body.resumenes.length > 0) await storeResumenes(db, body.resumenes, now);
   await noteHeartbeat(db, now);
   return { ok: true, inbox: await readInbox(db) };
 }
