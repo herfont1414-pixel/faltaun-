@@ -14,6 +14,10 @@ interface LocationPickerProps {
   origin?: LatLng | null;
   // Radios (km) de las zonas por distancia, para dibujarlos.
   rings?: number[];
+  // Texto opcional al borde de cada anillo (ej.: "2 km · $1.500"), en el mismo orden que rings.
+  ringLabels?: string[];
+  // Solo para mirar (zonas de envío): sin buscador y sin mover el pin tocando el mapa.
+  readOnly?: boolean;
   height?: number;
   buttonClassName?: string;
   hintClassName?: string;
@@ -43,6 +47,8 @@ export function LocationPicker({
   onChange,
   origin,
   rings,
+  ringLabels,
+  readOnly = false,
   height = 240,
   buttonClassName,
   hintClassName,
@@ -78,7 +84,7 @@ export function LocationPicker({
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
-      map.on("click", (e) => onChangeRef.current({ lat: e.latlng.lat, lng: e.latlng.lng }));
+      if (!readOnly) map.on("click", (e) => onChangeRef.current({ lat: e.latlng.lat, lng: e.latlng.lng }));
       originLayer.current = L.layerGroup().addTo(map);
       mapRef.current = map;
       setReady(true);
@@ -95,7 +101,7 @@ export function LocationPicker({
   }, []);
 
   // Local y anillos de las zonas.
-  const ringsKey = (rings ?? []).join(",");
+  const ringsKey = (rings ?? []).join(",") + "|" + (ringLabels ?? []).join(",");
   useEffect(() => {
     const L = leafletRef.current;
     const layer = originLayer.current;
@@ -106,7 +112,7 @@ export function LocationPicker({
       icon: L.divIcon({ html: HOME_HTML, className: "", iconSize: [16, 16], iconAnchor: [8, 8] }),
       interactive: false,
     }).addTo(layer);
-    (rings ?? []).forEach((km) =>
+    (rings ?? []).forEach((km, i) => {
       L.circle([origin.lat, origin.lng], {
         radius: km * 1000,
         color: "#ff5a1f",
@@ -114,9 +120,26 @@ export function LocationPicker({
         dashArray: "6 6",
         fillOpacity: 0.04,
         interactive: false,
-      }).addTo(layer)
-    );
-    if (!value) mapRef.current?.setView([origin.lat, origin.lng], 14);
+      }).addTo(layer);
+      const label = ringLabels?.[i];
+      if (label) {
+        const safe = label.replace(/[<>&"]/g, "");
+        L.marker([origin.lat + km / 111.32, origin.lng], {
+          icon: L.divIcon({
+            html: `<div style="width:max-content;transform:translate(-50%,-50%);white-space:nowrap;background:#fff;border:1.5px solid #f07a2b;color:#1f1712;border-radius:999px;padding:2px 9px;font:600 12px/1.4 'Work Sans',system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.18)">${safe}</div>`,
+            className: "",
+            iconSize: [0, 0],
+          }),
+          interactive: false,
+        }).addTo(layer);
+      }
+    });
+    if (!value) {
+      const far = Math.max(0, ...(rings ?? []));
+      // En modo "solo mirar" se ve el anillo más grande entero; para marcar una casa, más cerca.
+      if (readOnly && far > 0) mapRef.current?.fitBounds(L.latLng(origin.lat, origin.lng).toBounds(far * 2000), { padding: [24, 24] });
+      else mapRef.current?.setView([origin.lat, origin.lng], 14);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, origin?.lat, origin?.lng, ringsKey]);
 
@@ -184,9 +207,11 @@ export function LocationPicker({
 
   return (
     <div>
+      {!readOnly && (
       <button type="button" onClick={search} disabled={busy} className={buttonClassName}>
         {busy ? "Buscando…" : `📍 ${searchLabel}`}
       </button>
+      )}
       {message && <p className={hintClassName}>{message}</p>}
       {found.length > 0 && (
         <ul className={listClassName}>
@@ -203,9 +228,11 @@ export function LocationPicker({
         ref={el}
         style={{ height, marginTop: 8, borderRadius: 10, overflow: "hidden", zIndex: 0, position: "relative" }}
       />
-      <p className={hintClassName} style={{ marginTop: 4 }}>
-        Podés tocar el mapa o arrastrar el pin para ajustar el punto exacto.
-      </p>
+      {!readOnly && (
+        <p className={hintClassName} style={{ marginTop: 4 }}>
+          Podés tocar el mapa o arrastrar el pin para ajustar el punto exacto.
+        </p>
+      )}
     </div>
   );
 }

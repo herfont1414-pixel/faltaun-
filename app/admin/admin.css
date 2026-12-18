@@ -2697,3 +2697,250 @@
   background: var(--accent);
   font-weight: 700;
 }
+
+/* Zonas y precios de delivery */
+.zones-view .m-lead {
+  margin-bottom: 16px;
+}
+.zones-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.zones-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.zone-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 6px 16px;
+}
+.zones-side .zone-card,
+.zone-card.zone-add {
+  padding: 16px;
+}
+.zone-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.zone-row-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.zone-row-item:last-child {
+  border-bottom: none;
+}
+.zone-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 140px auto;
+  gap: 10px;
+  align-items: end;
+}
+.zone-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.zone-field > span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.zone-field input,
+.zone-affix {
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+}
+.zone-field > input {
+  padding: 0 12px;
+  font-weight: 600;
+  width: 100%;
+}
+.zone-affix {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+}
+.zone-affix input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  outline: none;
+  font-weight: 700;
+  font-size: 16px;
+}
+.zone-km .zone-affix input {
+  text-align: right;
+}
+.zone-affix em {
+  font-style: normal;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.zone-field input:focus,
+.zone-affix:focus-within {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.zone-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  justify-content: flex-end;
+}
+.zone-state {
+  min-width: 82px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  text-align: right;
+}
+.zone-state.ok {
+  color: var(--green-dark);
+  font-weight: 600;
+}
+.zone-remove {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.zone-remove:hover {
+  background: var(--red-bg);
+  color: var(--red);
+}
+.zone-add .zone-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.zone-empty,
+.zone-help {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.zone-empty {
+  padding: 14px 0;
+}
+.zone-add .zone-help {
+  margin-top: 10px;
+}
+.zone-error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--red);
+}
+.zone-warn {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--amber-bg);
+  border: 1px solid #efd9a6;
+  color: #7a5205;
+  font-size: 14px;
+}
+.zone-warn svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.zone-adjust-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.zone-adjust-input {
+  flex: 1;
+  min-width: 120px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+}
+.zone-preview {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card-2);
+  font-size: 14px;
+}
+.zone-preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+}
+.zone-preview s {
+  color: var(--text-faint);
+}
+.zone-preview b {
+  color: var(--orange-dark);
+}
+.zone-fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.zone-fold small {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.zone-fold svg:last-child {
+  transition: transform 0.15s ease;
+}
+@media (max-width: 1100px) {
+  .zones-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .zone-grid {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .zone-grid .zone-name {
+    grid-column: 1 / -1;
+  }
+  .zone-state {
+    display: none;
+  }
+}

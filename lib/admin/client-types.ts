@@ -13,6 +13,7 @@ export type Section =
   | "ventas"
   | "gastos"
   | "delivery"
+  | "zonas"
   | "express"
   | "reservas"
   | "clientes"
