@@ -292,10 +292,10 @@ export function ConfiguracionView({ onGoTo }: ConfiguracionViewProps) {
             type="button"
             className="btn"
             style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "10px 16px" }}
-            onClick={() => onGoTo("delivery")}
+            onClick={() => onGoTo("zonas")}
           >
             <Truck size={15} />
-            Zonas de delivery
+            Zonas y precios de delivery
           </button>
           <button
             type="button"

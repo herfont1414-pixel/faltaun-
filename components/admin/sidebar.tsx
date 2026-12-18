@@ -188,7 +188,7 @@ export function Sidebar({ activeSection, onNavigate, mobileOpen, onCloseMobile, 
               </div>
               <div className="flex flex-col gap-1">
                 {group.items.map((item) => {
-                  const isActive = item.section && item.section === activeSection;
+                  const isActive = item.section && (item.section === activeSection || (activeSection === "zonas" && item.section === "delivery"));
                   return (
                     <button
                       key={item.label}

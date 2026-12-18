@@ -8,6 +8,7 @@ import { DeliveryConvertModal } from "@/components/admin/delivery-convert-modal"
 import { DashboardView } from "@/components/admin/dashboard-view";
 import { MostradorView } from "@/components/admin/mostrador-view";
 import { DeliveryView } from "@/components/admin/delivery-view";
+import { DeliveryZonesView } from "@/components/admin/delivery-zones-view";
 import { ProductsView } from "@/components/admin/products-view";
 import { WebOrdersView } from "@/components/admin/web-orders-view";
 import { CajaView } from "@/components/admin/caja-view";
@@ -872,6 +873,7 @@ export function AdminApp() {
             </div>
           ) : section === "delivery" ? (
             <DeliveryView
+              onOpenZones={() => setSection("zonas")}
               openOrders={data.openOrders.filter((o) => o.isDelivery)}
               closedOrders={data.closedOrders.filter((o) => o.isDelivery)}
               onNewOrder={newDeliveryOrder}
@@ -945,6 +947,8 @@ export function AdminApp() {
         <ClientesView />
       ) : section === "fidelidad" ? (
         <FidelidadView />
+      ) : section === "zonas" ? (
+        <DeliveryZonesView />
       ) : section === "impresion" ? (
         <ImpresionView />
       ) : section === "configuracion" ? (

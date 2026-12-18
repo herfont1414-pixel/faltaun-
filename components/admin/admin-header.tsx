@@ -16,6 +16,7 @@ const SECTION_LABEL: Record<Section, string> = {
   ventas: "Ventas",
   gastos: "Gastos",
   delivery: "Delivery",
+  zonas: "Zonas de delivery",
   express: "Mostrador express",
   reservas: "Reservas",
   clientes: "Clientes",

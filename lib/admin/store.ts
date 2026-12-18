@@ -1,3 +1,4 @@
+import { adjustCost, type AdjustMode } from "@/lib/admin/delivery-zones-adjust";
 import { getPool } from "@/lib/admin/db";
 import { cached } from "@/lib/admin/read-cache";
 import { ensureSeeded } from "@/lib/admin/seed";
@@ -900,6 +901,48 @@ export async function upsertDeliveryZone(name: string, cost: number, maxKm: numb
      on conflict (name) do update set cost = excluded.cost, max_km = excluded.max_km`,
     [name, cost, maxKm]
   );
+}
+
+// Cambiar una zona sin borrarla (nombre, costo o kilómetros).
+export async function updateDeliveryZone(
+  id: number,
+  patch: { name?: string; cost?: number; maxKm?: number | null }
+): Promise<void> {
+  const pool = getPool();
+  const { rows } = await pool.query("select id, name, cost, max_km from gestion_delivery_zones where id = $1", [id]);
+  const current = rows[0];
+  if (!current) throw new Error("La zona ya no existe");
+  const name = patch.name !== undefined ? patch.name.trim() : current.name;
+  if (!name) throw new Error("Falta el nombre de la zona");
+  const cost = patch.cost !== undefined ? Number(patch.cost) : money(current.cost);
+  if (!Number.isFinite(cost) || cost < 0) throw new Error("El costo tiene que ser un número de 0 para arriba");
+  const maxKm =
+    patch.maxKm !== undefined ? (patch.maxKm === null ? null : Number(patch.maxKm)) : current.max_km === null ? null : money(current.max_km);
+  if (maxKm !== null && (!Number.isFinite(maxKm) || maxKm <= 0 || maxKm > 200)) {
+    throw new Error("Los kilómetros tienen que ser un número entre 0 y 200");
+  }
+  if (name !== current.name) {
+    const dup = await pool.query("select id from gestion_delivery_zones where name = $1 and id <> $2", [name, id]);
+    if (dup.rows.length) throw new Error(`Ya hay otra zona que se llama «${name}»`);
+  }
+  await pool.query("update gestion_delivery_zones set name = $1, cost = $2, max_km = $3 where id = $4", [
+    name,
+    Math.round(cost),
+    maxKm,
+    id,
+  ]);
+}
+
+// Subir (o bajar) el costo de todas las zonas de una vez.
+export async function adjustDeliveryZones(mode: AdjustMode, value: number): Promise<void> {
+  if (!Number.isFinite(value) || value === 0) throw new Error("Poné cuánto querés subir");
+  if (mode === "porcentaje" && (value <= -100 || value > 500)) throw new Error("El porcentaje no es válido");
+  const zones = await listDeliveryZones();
+  const pool = getPool();
+  for (const z of zones) {
+    const next = adjustCost(z.cost, mode, value);
+    if (next !== z.cost) await pool.query("update gestion_delivery_zones set cost = $1 where id = $2", [next, z.id]);
+  }
 }
 
 export async function deleteDeliveryZone(id: number) {
