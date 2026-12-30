@@ -15,7 +15,14 @@ import {
 } from "@/lib/admin/sync";
 import { popularProductNames } from "@/lib/menu";
 import { lanAddresses } from "@/lib/admin/lan";
-import { RESUMEN_SENT_KEY, buildResumenToSend, resumenDue } from "@/lib/admin/resumen-ventas";
+import {
+  RESUMEN_DONE_KEY,
+  RESUMEN_SENT_KEY,
+  buildResumenToSend,
+  jornadasConVentas,
+  resumenDoneAfter,
+  resumenesDue,
+} from "@/lib/admin/resumen-ventas";
 
 const HASH_PREFIX = "sync_hash:";
 const ACK_KEY = "sync_pending_ack";
@@ -36,7 +43,9 @@ export interface SyncOutcome {
   sentTables: string[];
   trackingSent: number;
   received: { web: number; reserva: number };
+  // La noche anterior (si esta vuelta llevó los resúmenes del día) y todas las jornadas mandadas.
   resumenSent?: string | null;
+  resumenesSent?: string[];
 }
 
 /**
@@ -47,7 +56,8 @@ export interface SyncOutcome {
 export async function syncOnce(
   db: Db,
   send: (request: SyncRequest) => Promise<SyncResponse>,
-  // resumen: agregar una vez por día el resumen de ventas de la noche anterior. Sin él, nunca.
+  // resumen: agregar una vez por día el resumen de ventas de la noche anterior (y las noches con
+  // ventas de las últimas 2 semanas que no hayan llegado). Sin él, nunca.
   options: { now?: Date; popularNames?: string[]; cajaLanUrl?: string | null; resumen?: boolean } = {}
 ): Promise<SyncOutcome> {
   const now = options.now ?? new Date();
@@ -78,9 +88,17 @@ export async function syncOnce(
   for (const name of toSend) request.publish[name] = current[name];
   request.tracking = trackingChanged;
 
-  // Una vez por día, el resumen de ventas viaja en esta misma vuelta (sin pedidos extra a la nube).
-  const resumenJornada = options.resumen ? resumenDue(now, await readMeta(db, RESUMEN_SENT_KEY)) : null;
-  if (resumenJornada) request.resumenes = [await buildResumenToSend(resumenJornada, now)];
+  // Una vez por día, los resúmenes de ventas viajan en esta misma vuelta (sin pedidos extra a la
+  // nube): la noche anterior siempre, y las noches con ventas que falten de las últimas 2 semanas.
+  const resumenDone: string[] = options.resumen ? (safeJson<string[]>(await readMeta(db, RESUMEN_DONE_KEY)) ?? []) : [];
+  const plan = options.resumen ? resumenesDue(now, await readMeta(db, RESUMEN_SENT_KEY), resumenDone) : null;
+  const resumenesJornadas: string[] = [];
+  if (plan) {
+    const conVentas = await jornadasConVentas(db, plan.revisar);
+    for (const day of plan.revisar) if (day === plan.ayer || conVentas.has(day)) resumenesJornadas.push(day);
+    request.resumenes = [];
+    for (const day of resumenesJornadas) request.resumenes.push(await buildResumenToSend(day, now));
+  }
 
   const response = await send(request);
 
@@ -90,7 +108,10 @@ export async function syncOnce(
     await writeMeta(db, TRACK_KEY, JSON.stringify(trackingNow));
   }
 
-  if (resumenJornada) await writeMeta(db, RESUMEN_SENT_KEY, resumenJornada);
+  if (plan) {
+    await writeMeta(db, RESUMEN_DONE_KEY, JSON.stringify(resumenDoneAfter(now, resumenDone, plan.revisar)));
+    await writeMeta(db, RESUMEN_SENT_KEY, plan.ayer);
+  }
 
   // Lo que bajó se guarda en la base de la PC y se confirma en la vuelta siguiente.
   const done = await applyInbox(db, response.inbox ?? { web: [], reserva: [] });
@@ -100,7 +121,8 @@ export async function syncOnce(
     sentTables: toSend,
     trackingSent: trackingChanged.length,
     received: { web: done.web.length, reserva: done.reserva.length },
-    resumenSent: resumenJornada,
+    resumenSent: plan?.ayer ?? null,
+    resumenesSent: resumenesJornadas,
   };
 }
 
