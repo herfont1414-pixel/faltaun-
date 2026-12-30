@@ -1,5 +1,5 @@
 import type { DbClient } from "@/lib/admin/db";
-import { getSalesDay, jornadaKey, type SalesDay } from "@/lib/admin/sales-day";
+import { getSalesDay, jornadaKey, jornadaStart, type SalesDay } from "@/lib/admin/sales-day";
 
 // Resumen de ventas de una jornada (6:00 a 6:00) para el aviso diario de Claude.
 // Solo totales: sin nombres, teléfonos ni direcciones de clientes, y sin el detalle de cada venta.
@@ -7,7 +7,9 @@ import { getSalesDay, jornadaKey, type SalesDay } from "@/lib/admin/sales-day";
 // Las ventas viven en la PC del local. Para no gastar el plan gratis de Vercel, la PC no hace
 // ningún pedido extra: una vez por día, en la primera vuelta de sincronización (cuando se prende,
 // alrededor de las 19), agrega a esa vuelta el resumen completo de la noche anterior (ver
-// sync-worker.ts). La nube lo guarda en gestion_meta y lo muestra en /api/resumen-ventas.
+// sync-worker.ts). Si alguna noche no llegó (al otro día el local cerró y la PC no se prendió),
+// en esa misma vuelta van también las noches con ventas de las últimas 2 semanas que falten.
+// La nube lo guarda en gestion_meta y lo muestra en /api/resumen-ventas.
 // Se apaga con MADERO_RESUMEN=0 en .env.local de la PC.
 
 export interface ResumenVentas {
@@ -24,6 +26,12 @@ export interface ResumenVentas {
 
 export const RESUMEN_META_PREFIX = "resumen_ventas:";
 export const RESUMEN_SENT_KEY = "resumen_ventas_enviado";
+// Jornadas ya revisadas (mandadas, o sin ventas), para no repetirlas: lista JSON en gestion_meta de la PC.
+export const RESUMEN_DONE_KEY = "resumen_ventas_revisadas";
+// Hasta cuántas noches atrás se buscan resúmenes que no llegaron a la nube.
+export const RESUMEN_LOOKBACK_DAYS = 14;
+// Lo más que la nube guarda por vuelta (alcanza para todas las noches que se buscan).
+export const MAX_RESUMENES_POR_VUELTA = RESUMEN_LOOKBACK_DAYS + 2;
 const KEEP_DAYS = 90;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_PRODUCTOS = 30;
@@ -70,6 +78,60 @@ export function resumenDue(now: Date, lastSent: string | null): string | null {
   return lastSent === anterior ? null : anterior;
 }
 
+/** Las jornadas que se revisan hoy: de ayer hacia atrás, RESUMEN_LOOKBACK_DAYS noches. */
+export function resumenWindow(now: Date): string[] {
+  const ayer = addDays(jornadaKey(now), -1);
+  return Array.from({ length: RESUMEN_LOOKBACK_DAYS }, (_, i) => addDays(ayer, -i));
+}
+
+export interface ResumenPlan {
+  // La noche anterior: se manda siempre (aunque no haya tenido ventas), como antes.
+  ayer: string;
+  // Todas las jornadas que se revisan en esta vuelta (las que tengan ventas se mandan).
+  revisar: string[];
+}
+
+/**
+ * Qué jornadas le toca revisar a la PC ahora, o null si ya lo hizo hoy. Una vez por jornada, en
+ * la primera vuelta de sincronización del día: la noche anterior y, de las últimas
+ * RESUMEN_LOOKBACK_DAYS, las que todavía no se revisaron (por ejemplo una noche abierta seguida
+ * de un día cerrado en que la PC no se prendió).
+ */
+export function resumenesDue(now: Date, lastSent: string | null, done: string[]): ResumenPlan | null {
+  const ayer = addDays(jornadaKey(now), -1);
+  if (lastSent === ayer) return null;
+  const ya = new Set(done);
+  return { ayer, revisar: resumenWindow(now).filter((d) => d === ayer || !ya.has(d)) };
+}
+
+/** Lo que queda anotado como revisado después de mandar: solo las jornadas de la ventana. */
+export function resumenDoneAfter(now: Date, done: string[], revisadas: string[]): string[] {
+  const window = new Set(resumenWindow(now));
+  return [...new Set([...done, ...revisadas])].filter((d) => window.has(d)).sort().reverse();
+}
+
+/** PC: de esas jornadas, cuáles tuvieron ventas cobradas (una sola consulta). */
+export async function jornadasConVentas(db: DbClient, days: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (days.length === 0) return out;
+  const sorted = [...days].sort();
+  const from = jornadaStart(sorted[0]).toISOString();
+  const to = jornadaStart(addDays(sorted[sorted.length - 1], 1)).toISOString();
+  const { rows } = await db.query<{ closed_at: string | Date | null }>(
+    "select closed_at from gestion_orders where status = 'cerrada' and closed_at >= $1 and closed_at < $2",
+    [from, to]
+  );
+  const wanted = new Set(days);
+  for (const row of rows) {
+    if (!row.closed_at) continue;
+    const at = new Date(row.closed_at);
+    if (Number.isNaN(at.getTime())) continue;
+    const day = jornadaKey(at);
+    if (wanted.has(day)) out.add(day);
+  }
+  return out;
+}
+
 /** PC: arma el resumen completo de esa jornada con las ventas cobradas. */
 export async function buildResumenToSend(jornada: string, now: Date): Promise<ResumenVentas> {
   return buildResumenVentas(await getSalesDay(jornada, now), { parcial: false, now });
@@ -97,7 +159,7 @@ function clean(r: ResumenVentas): ResumenVentas | null {
 
 export async function storeResumenes(db: DbClient, resumenes: unknown, now = Date.now()) {
   if (!Array.isArray(resumenes)) return;
-  for (const raw of resumenes.slice(0, 3)) {
+  for (const raw of resumenes.slice(0, MAX_RESUMENES_POR_VUELTA)) {
     const r = clean(raw as ResumenVentas);
     if (!r) continue;
     await db.query(
